@@ -1,7 +1,7 @@
 // Manual smoke test against the real public servers. Run rarely: LIVE=1 npx vitest run
 import { writeFileSync } from "node:fs";
 import { expect, it } from "vitest";
-import { transitousPlan, transitousStops, fetchVenues, valhallaIsochrones, valhallaMatrix, valhallaRoute } from "../lib/providers/routing";
+import { overpassVenues, photonVenues, transitousPlan, transitousStops, valhallaIsochrones, valhallaMatrix, valhallaRoute } from "../lib/providers/routing";
 import { reverseGeocode } from "../lib/providers/geocoding";
 import { runSearch, type Providers } from "../lib/search";
 import type { SearchEvent, SearchRequest } from "../lib/types";
@@ -29,7 +29,8 @@ const timed = <F extends (...a: any[]) => Promise<any>>(name: string, f: F) =>
 const raw: Providers = {
   isochrones: timed("isochrones", valhallaIsochrones),
   transitStops: timed("transit", transitousStops),
-  venues: timed("venues", fetchVenues),
+  venues: timed("venues", overpassVenues),
+  quickVenues: timed("quick venues", photonVenues),
   matrix: timed("matrix", valhallaMatrix),
 };
 

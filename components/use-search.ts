@@ -50,8 +50,11 @@ export function useSearch(initial: AppState) {
       filters: s.filters,
     };
     let finished = false;
-    const end = (v: SearchView) => {
+    let early: SearchDone | null = null;
+    const end = (failed: SearchView) => {
       finished = true;
+      // Half an answer is worth more than an error message: keep the preview, marked as what it is.
+      const v: SearchView = failed.status === "error" && early ? { status: "done", result: { ...early, preview: false } } : failed;
       if (current()) setView(v);
     };
     try {
@@ -68,7 +71,9 @@ export function useSearch(initial: AppState) {
       let seen: Zone | null = null;
       await readNdjson(res, (e) => {
         if (!current()) return;
-        if (e.type === "stage") setView({ status: "running", stage: e.stage });
+        if (e.type === "stage") {
+          if (!early) setView({ status: "running", stage: e.stage }); // with a preview on screen, progress is no longer news
+        }
         else if (e.type === "zone") {
           seen = e;
           setZone({ zone: e.zone, areas: e.areas });
@@ -76,6 +81,10 @@ export function useSearch(initial: AppState) {
         else {
           const { budgetMin = 0, farApart = false, limitsBroken = false, estimatedPeople = [] } = (seen as Zone | null) ?? {};
           const result = { ...e, budgetMin, farApart, limitsBroken, estimatedPeople };
+          if (e.preview) {
+            early = result;
+            return void (current() && setView({ status: "done", result }));
+          }
           last = { key: keyOf(s), at: Date.now(), searched: s, result, zone: seen && { zone: (seen as Zone).zone, areas: (seen as Zone).areas } };
           end({ status: "done", result });
           onDone?.();

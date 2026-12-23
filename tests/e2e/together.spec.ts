@@ -134,6 +134,85 @@ test("the plan: when to leave, a note, a calendar entry, and a preview image", a
   expect(searches).toBe(1);
 });
 
+test("a group votes by passing links around, and every device agrees", async ({ page, browser }) => {
+  await page.goto(SEARCH);
+  await placeButton(page).click();
+  await page.getByRole("button", { name: "Shortlist" }).click();
+  await placeButton(page, 2).click();
+  await page.getByRole("button", { name: "Shortlist" }).click();
+  await page.getByRole("button", { name: "Vote on 2 places" }).click();
+  await expect(page).toHaveURL(/\/en\/vote\?/);
+  const options = page.locator(".mf-ballot > li");
+  await expect(options).toHaveCount(2);
+
+  // Without a name there is no vote.
+  await options.nth(0).getByRole("button").click();
+  await expect(page.getByText("First choose who you are.")).toBeVisible();
+  await page.getByRole("group", { name: "I am" }).getByRole("button", { name: /Ayşe/ }).click();
+  await options.nth(0).getByRole("button").click();
+  await page.getByRole("button", { name: "Send my vote" }).click();
+  const first = await copyLink(page);
+  await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
+
+  // Can and Deniz both answer Ayşe's link, without knowing of each other.
+  const answers: string[] = [];
+  for (const [who, picks] of [["Can", [1]], ["Deniz", [0, 1]]] as const) {
+    const theirs = await browser.newContext();
+    await theirs.route("https://tiles.openfreemap.org/**", (r) => r.abort());
+    const friend = await theirs.newPage();
+    await friend.goto(first);
+    await expect(friend.getByText("1 of 3 voted")).toBeVisible();
+    await friend.getByRole("group", { name: "I am" }).getByRole("button", { name: new RegExp(who) }).click();
+    for (const i of picks) await friend.locator(".mf-ballot > li").nth(i).getByRole("button").click();
+    await friend.getByRole("button", { name: "Send my vote" }).click();
+    answers.push(await copyLink(friend));
+    await theirs.close();
+  }
+  await page.goto(answers[0]);
+  await expect(page.getByText("2 of 3 voted")).toBeVisible();
+  await page.goto(answers[1]);
+  await expect(page.getByText("3 of 3 voted")).toBeVisible();
+  await expect(page.getByText("Everyone has voted")).toBeVisible();
+  await expect(options.nth(1)).toContainText("Liked by Can, Deniz");
+  await expect(options.nth(0)).toContainText("Liked by Ayşe, Deniz");
+  await page.getByRole("button", { name: "Make this the plan" }).click();
+  await expect(page).toHaveURL(/\/en\/plan\?/);
+  await expect(page.locator(".mf-trips > li").first()).toContainText("Ayşe");
+  // The device said who it belongs to when it voted.
+  await expect(page.getByRole("button", { name: "Ayşe", pressed: true })).toBeVisible();
+});
+
+test("without a shortlist, the best places go to the vote", async ({ page }) => {
+  await page.goto(SEARCH);
+  await page.getByRole("button", { name: "Vote together" }).click();
+  await expect(page.locator(".mf-ballot > li")).toHaveCount(4);
+});
+
+test("the shortlist is still there after a look at the vote", async ({ page }) => {
+  await page.goto(SEARCH);
+  for (const i of [0, 1]) {
+    await placeButton(page, i).click();
+    await page.getByRole("button", { name: "Shortlist" }).click();
+  }
+  await page.getByRole("button", { name: "Vote on 2 places" }).click();
+  await expect(page.locator(".mf-ballot > li")).toHaveCount(2);
+  await page.goBack();
+  await expect(page.getByRole("button", { name: "Vote on 2 places" })).toBeVisible();
+});
+
+test("an evening plan knows the last connection home, a lunch does not", async ({ page }) => {
+  const plan = (time: string) => `/en/plan?${new URLSearchParams({ n: "X", c: "bar", v: "41.04,29", t: `${soon}T${time}`, z: "Europe/Istanbul", p: "41.03,28.98,transit,,Ayşe|41.05,29.01,car,,Can", d: "22,18" })}`;
+  const soon = new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10);
+  await page.goto(plan("19:00"));
+  const home = page.getByRole("region", { name: "Getting home" });
+  await expect(home).toContainText("Ayşe");
+  await expect(home).toContainText(/last connection 0[23]:/);
+  await expect(home).not.toContainText("Can"); // came by car
+  await page.goto(plan("12:00"));
+  await expect(page.locator(".mf-trips > li").first()).toContainText("M2");
+  await expect(home).toHaveCount(0);
+});
+
 test("a damaged plan link says so", async ({ page }) => {
   await page.goto("/en/plan?n=X&t=soon");
   await expect(page.getByText("This plan link is damaged")).toBeVisible();
@@ -141,6 +220,7 @@ test("a damaged plan link says so", async ({ page }) => {
 });
 
 const PLAN = `/en/plan?${new URLSearchParams({ n: "Café X", c: "cafe", v: "41.04,29", t: "2030-01-05T19:00", z: "Europe/Istanbul", p: "41.03,28.98,transit,,Ayşe|41.05,29.01,car,,Can", d: "22,18~" })}`;
+const VOTE = `/en/vote?${new URLSearchParams({ g: "abcd1234", o: "41.04,29,cafe,Café X,Mock Street 1,22/18~|41.05,28.99,bar,Bar Y,,15/25", z: "Europe/Istanbul", t: "2030-01-05T19:00", p: "41.03,28.98,transit,,Ayşe|41.05,29.01,car,,Can", b: "0-1-s0", ask: "" })}`;
 const SCREENS: [string, string, (page: Page) => Promise<unknown>][] = [
   ["form", "/en", (p) => expect(p.getByRole("button", { name: "Find a fair place" })).toBeVisible()],
   ["results", SEARCH, async (p) => {
@@ -153,6 +233,7 @@ const SCREENS: [string, string, (page: Page) => Promise<unknown>][] = [
     await expect(p.getByRole("dialog")).toBeVisible();
   }],
   ["question", "/en?p=41.03%2C28.98%2Ctransit%2CHome%2CAy%C5%9Fe%7C%2C%2Ctransit&c=cafe&g=abcd1234&ask=1", (p) => expect(p.getByRole("button", { name: "Send it back" })).toBeVisible()],
+  ["vote", VOTE, (p) => expect(p.locator(".mf-ballot > li")).toHaveCount(2)],
   ["plan", PLAN, (p) => expect(p.locator(".mf-trips > li")).toHaveCount(2)],
   ["Arabic results", SEARCH.replace("/en", "/ar"), (p) => expect(rows(p).first()).toBeVisible()],
 ];

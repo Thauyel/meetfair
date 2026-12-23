@@ -55,8 +55,8 @@ const pick = <T extends string>(allowed: readonly T[], v: string | null): T[] =>
 // p = "lat,lon,mode,place,name,limit|...". Only "%", "," and "|" in texts are escaped (URLSearchParams does the rest),
 // so links stay readable instead of double-encoded. Empty fields at the end are left out, which is also how links from
 // before names and limits existed look: they keep working.
-const escapeText = (s: string) => s.replace(/[%,|]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
-const unescapeText = (s: string | undefined, max: number) => {
+export const escapeText = (s: string) => s.replace(/[%,|]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
+export const unescapeText = (s: string | undefined, max: number) => {
   try {
     return decodeURIComponent(s ?? "").slice(0, max);
   } catch {

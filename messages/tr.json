@@ -186,7 +186,8 @@
       "busy": "Kısa sürede çok fazla arama yapıldı. Lütfen bir dakika bekleyin.",
       "internal": "Bir şeyler ters gitti. Lütfen tekrar deneyin.",
       "network": "Sunucuya ulaşılamadı. Bağlantınızı kontrol edin."
-    }
+    },
+    "preview": "İlk bakış. Açılış saatleri ve kesin süreler geliyor…"
   },
   "trip": {
     "leave": "Çıkış",
@@ -282,5 +283,42 @@
     "privacy": "Hesap yok, izleme yok, veritabanı yok: aramanız yalnızca bağlantısında yaşar.",
     "data": "Veri",
     "source": "Kaynak kodu"
+  },
+  "home": {
+    "title": "Eve dönüş",
+    "last": "son bağlantı {time}",
+    "early": "{time} sonrası bağlantı yok",
+    "walk": "yürüyerek, {time}",
+    "hint": "Tarifeye göre {time} öncesindeki son toplu taşıma bağlantısı."
+  },
+  "vote": {
+    "title": "Nerede buluşuyoruz?",
+    "intro": "Size uyan her yeri seçin. Sonra oyunuzu gruba geri gönderin.",
+    "broken": "Bu oylama bağlantısı bozuk. Yeniden isteyin veya baştan başlayın.",
+    "new": "Yer bul",
+    "places": "Yerler",
+    "progress": "{voted}/{all} oy verdi",
+    "like": "{place} bana uyar",
+    "yes": "Olur",
+    "times": "Yolculuk süreleri",
+    "liked": "Beğenenler: {names}",
+    "none": "Henüz oy yok",
+    "whoFirst": "Önce kim olduğunuzu seçin.",
+    "hasVoted": "oy verdi",
+    "leading": "Şu an önde",
+    "decided": "Herkes oy verdi",
+    "tie": "Oylar eşit; en uzun yolculuğu daha kısa olan kazanır.",
+    "send": "Oyumu gönder",
+    "invite": "Grubu davet et",
+    "hint": "Her bağlantı o ana kadarki tüm oyları taşır. Sıranın önemi yok.",
+    "shareHint": "Bunu grubunuza gönderin. Açan herkes oyları görür ve kendi oyunu ekler.",
+    "message": "Nerede buluşalım? Beğendiğin yerlere oy ver:",
+    "messageVoted": "Oyum: {places}. Sıra sende:",
+    "start": "Birlikte oyla",
+    "startStarred": "{count} yeri oyla",
+    "startHint": "Yıldızlı yerleri ya da en iyi dört yeri gruba oylatır",
+    "star": "Listeye al",
+    "starred": "listede",
+    "max": "En çok {max} yer oylanabilir"
   }
 }

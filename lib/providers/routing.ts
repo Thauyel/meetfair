@@ -14,9 +14,13 @@ const PHOTON = endpoint("PHOTON_URL", "https://photon.komoot.io");
 /** Asked in this order: each one only when those before it are slow or down. */
 const OVERPASS = endpoint("OVERPASS_URLS", "https://overpass-api.de/api/interpreter,https://overpass.private.coffee/api/interpreter")
   .split(",").map((u) => u.trim()).filter(Boolean);
-// The public Overpass server is sometimes minutes behind; past this we answer from Photon instead.
-const OVERPASS_BUDGET_S = 7;
-const OVERPASS_HEDGE_MS = 2500;
+// The public Overpass server is sometimes minutes behind; past this the quick answer has to do.
+const OVERPASS_BUDGET_S = 12;
+const OVERPASS_HEDGE_MS = 3000;
+/** After a failure, give it less time for a while: a widening search asks several times, and people are waiting. */
+const SHAKY_BUDGET_S = 5;
+const SHAKY_MS = 2 * 60_000;
+let shakyUntil = 0;
 
 const COSTING: Record<RoutedMode, string> = { car: "auto", walk: "pedestrian", bike: "bicycle" };
 // Public Valhalla allows ~1 request/second per client.
@@ -219,7 +223,9 @@ const overpassSchema = z.object({
   ),
 });
 
-async function overpassVenues(q: VenueQuery, seconds: number): Promise<OverpassElement[]> {
+/** Everything OpenStreetMap knows about the places, opening hours included. Complete, but it can take a while. */
+export async function overpassVenues(q: VenueQuery): Promise<OverpassElement[]> {
+  const seconds = Date.now() < shakyUntil ? SHAKY_BUDGET_S : OVERPASS_BUDGET_S;
   const ask = (url: string) => async (signal: AbortSignal) => {
     const d = await fetchJson(url, overpassSchema, {
       provider: url,
@@ -232,7 +238,14 @@ async function overpassVenues(q: VenueQuery, seconds: number): Promise<OverpassE
     if (d.remark && /error/i.test(d.remark)) throw new ProviderError("overpass", d.remark);
     return d.elements;
   };
-  return hedge(OVERPASS.map(ask), OVERPASS_HEDGE_MS);
+  try {
+    const elements = await hedge(OVERPASS.map(ask), OVERPASS_HEDGE_MS);
+    shakyUntil = 0;
+    return elements;
+  } catch (e) {
+    shakyUntil = Date.now() + SHAKY_MS;
+    throw e;
+  }
 }
 
 const photonSchema = z.object({
@@ -247,7 +260,7 @@ const photonSchema = z.object({
 const OSM_TYPE: Record<string, string> = { N: "node", W: "way", R: "relation" };
 
 /** Fast but shallow: names and category only, no detail tags (hours, wheelchair...). Max 50 results per box. */
-async function photonVenues(q: VenueQuery): Promise<OverpassElement[]> {
+export async function photonVenues(q: VenueQuery): Promise<OverpassElement[]> {
   const found = await Promise.allSettled(q.boxes.map((b) => photonBox(q, b)));
   const ok = found.flatMap((f) => (f.status === "fulfilled" ? [f.value] : []));
   if (ok.length === 0) throw new ProviderError("photon", "no answer");
@@ -276,20 +289,4 @@ async function photonBox(q: VenueQuery, [w, s, e, n]: Bbox): Promise<OverpassEle
     lat: f.geometry.coordinates[1],
     tags: { ...(f.properties.name ? { name: f.properties.name } : {}), [f.properties.osm_key]: f.properties.osm_value },
   }));
-}
-
-/** After a failure, give Overpass less time for a while: a widening search asks several times, and people are waiting. */
-let shakyUntil = 0;
-const SHAKY_MS = 2 * 60_000;
-
-/** Overpass (rich tags) first; Photon if Overpass is slow or down. `limited` = no detail tags. */
-export async function fetchVenues(q: VenueQuery): Promise<{ elements: OverpassElement[]; limited: boolean }> {
-  try {
-    const elements = await overpassVenues(q, Date.now() < shakyUntil ? 3 : OVERPASS_BUDGET_S);
-    shakyUntil = 0;
-    return { elements, limited: false };
-  } catch {
-    shakyUntil = Date.now() + SHAKY_MS;
-    return { elements: await photonVenues(q), limited: true };
-  }
 }

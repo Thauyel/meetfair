@@ -152,6 +152,47 @@ test("a connection that dies half way ends in an error with a way out, not a spi
   await expect(rows(page).first()).toBeVisible();
 });
 
+test("a first look appears before the details, and what is being read stays open", async ({ page, baseURL }) => {
+  // The mock answers too quickly to see it, so play the server's two answers by hand.
+  const people = [[41.0369, 28.985, "transit"], [41.0569, 29.015, "car"], [41.0269, 29.025, "walk"]].map(([lat, lon, mode]) => ({ mode, point: { lat, lon } }));
+  const body = await (await page.request.post(`${baseURL}/api/search`, { data: { people, when: "", categories: ["cafe"], text: "", filters: [] } })).text();
+  const lines = body.trim().split("\n");
+  const final = JSON.parse(lines.at(-1) as string);
+  const early = { ...final, preview: true, limited: true, venues: final.venues.map((v: object) => ({ ...v, open: "unknown", changesAt: null })) };
+  // The first place of the preview is missing from the full answer.
+  const later = { ...final, venues: final.venues.slice(1) };
+  await page.addInitScript(() => {
+    const real = window.fetch;
+    window.fetch = async (input, init) => {
+      if (!String(input).endsWith("/api/search")) return real(input, init);
+      return new Response(new ReadableStream({ start: (c) => Object.assign(window, { push: (s: string, end: boolean) => { c.enqueue(new TextEncoder().encode(s + "\n")); if (end) c.close(); } }) }));
+    };
+  });
+  const push = (lines: string[], end: boolean) => page.evaluate(([s, e]) => (window as unknown as { push: (s: string, e: boolean) => void }).push(s as string, e as boolean), [lines.join("\n"), end] as const);
+
+  await page.goto(SEARCH);
+  await expect(page.getByText("Working out how far")).toBeVisible();
+  await push([...lines.slice(0, -1), JSON.stringify(early)], false);
+  await expect(page.getByText("First look")).toBeVisible();
+  const name = await placeButton(page).locator(".nm").innerText();
+  await placeButton(page).click();
+  await push([JSON.stringify(later)], true);
+  await expect(page.getByText("First look")).toHaveCount(0);
+  await expect(page.locator(`tr.row.on .nm`)).toHaveText(name);
+  await expect(page.getByRole("button", { name: "Make this the plan" })).toBeVisible();
+});
+
+test("a preview outlives a connection that dies", async ({ page, baseURL }) => {
+  const people = [{ mode: "car", point: { lat: 41.03, lon: 28.98 } }, { mode: "car", point: { lat: 41.05, lon: 29.01 } }];
+  const text = await (await page.request.post(`${baseURL}/api/search`, { data: { people, when: "", categories: ["cafe"], text: "", filters: [] } })).text();
+  const lines = text.trim().split("\n");
+  const early = JSON.stringify({ ...JSON.parse(lines.at(-1) as string), preview: true, limited: true });
+  await page.route("**/api/search", (r) => r.fulfill({ contentType: "application/x-ndjson", body: `${lines[0]}\n${early}\n` }));
+  await page.goto(SEARCH);
+  await expect(rows(page).first()).toBeVisible();
+  await expect(page.getByText("Opening hours and details are unavailable")).toBeVisible();
+});
+
 test("server errors are explained", async ({ page }) => {
   await page.route("**/api/search", (r) => r.fulfill({ status: 422, json: { type: "error", code: "too_far" } }));
   await page.goto(SEARCH);

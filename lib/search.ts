@@ -26,8 +26,10 @@ export interface Providers {
   /** One polygon per budget, same order as `budgetsMin`. */
   isochrones(origin: LatLon, mode: RoutedMode, budgetsMin: readonly number[]): Promise<(Area | null)[]>;
   transitStops(origin: LatLon, departAt: string, maxMin: number): Promise<TransitStop[]>;
-  /** limited = answered by a fallback without detail tags. */
-  venues(q: VenueQuery): Promise<{ elements: OverpassElement[]; limited: boolean }>;
+  /** Places with all their details; can be slow. */
+  venues(q: VenueQuery): Promise<OverpassElement[]>;
+  /** Names and kinds only, but fast: for a first look, and when the full answer does not come. */
+  quickVenues(q: VenueQuery): Promise<OverpassElement[]>;
   /** Seconds, rows = sources, cols = targets, null = no route. */
   matrix(sources: LatLon[], targets: LatLon[], mode: RoutedMode): Promise<(number | null)[][]>;
 }
@@ -40,10 +42,12 @@ export type SearchOptions = {
   softLimitMs?: number;
 };
 
-/** Below this many venues we widen the search. */
+/** Below this many venues we widen the search, and hold back the preview. */
 export const MIN_VENUES = 8;
 /** How many venues get exact times (matrix size). */
 export const SHORTLIST = 40;
+/** How long to wait for places from the quick source once the detailed answer is in. */
+const EXTRA_WAIT_MS = 700;
 const MAX_BUDGET = BUDGETS_MIN[BUDGETS_MIN.length - 1];
 /** How much longer than the ideal the longest trip may be, for groups that are far apart. */
 const CENTRE_SLACK = [1.1, 1.3, 1.6];
@@ -126,13 +130,66 @@ export async function* runSearch(req: SearchRequest, providers: Providers, opts:
       })
     : CENTRE_SLACK.map((slack) => ({ budgetMin: MAX_BUDGET, areas: areas[areas.length - 1], zone: () => fairCentre(people, slack) }));
 
+  /** Puts times next to places and works out what they mean for the group. */
+  const score = (places: Venue[], times: number[][], estimated: boolean[][], info: Map<string, OpenInfo>): ScoredVenue[] =>
+    places.map((v, k) => {
+      const ts = people.map((_, i) => Math.round(times[i][k]));
+      return {
+        ...v,
+        ...scoreTimes(ts),
+        times: ts,
+        estimated: people.map((_, i) => estimated[i][k]),
+        // Two minutes of tolerance: areas and exact times come from different calculations.
+        over: people.some((p, i) => p.maxMin != null && ts[i] > (p.maxMin + 2) * 60),
+        ...(info.get(v.id) ?? { open: "unknown", changesAt: null }),
+      };
+    });
+  const answer = (scored: ScoredVenue[], limited: boolean, preview: boolean): SearchEvent => ({
+    type: "result", preview, venues: rankVenues(scored, "fair"), limited, timeZone, at: at.toISOString(), planned,
+  });
+  const guess = (places: Venue[]) => approximateTimes(places.map((v) => v.point), people, areasByBudget, stops);
+
   // 3. Venues inside the zone, widening while there are too few.
   let venues: Venue[] = [];
   let limited = false;
-  let budgetMin: number = MAX_BUDGET;
+  let previewed = false;
   // Judge opening hours at the time people get there, not when they leave.
   const arrivalWithin = (minutes: number) => (planned ? req.when : shiftWallClock(toWallClock(now, timeZone), minutes));
   let info = new Map<string, OpenInfo>();
+  // Whether a place has step-free access or Wi-Fi is only in the full answer: a preview would promise too much.
+  const canPreview = req.filters.every((f) => f === "open");
+
+  /** Looks in some boxes. Answers with a preview first when the quick source is ahead of the full one. */
+  async function* look(boxes: Bbox[], zone: Area, minutes: number): AsyncGenerator<SearchEvent> {
+    const q = venueQuery(boxes, req.categories, req.text, req.filters);
+    const failed = (e: unknown) => {
+      // The user gets the next best answer; whoever runs this should still be able to see that it was not the best.
+      console.warn("venue source failed:", e instanceof Error ? e.message : e);
+      return null;
+    };
+    const askQuick = () => providers.quickVenues(q).catch(failed);
+    const full = providers.venues(q).catch(failed);
+    const quick = canPreview ? askQuick() : null;
+    if (quick && !previewed) {
+      const first = await Promise.race([full.then(() => null), quick]);
+      const seen = first ? venuesInZone(parseOverpass(first), zone) : [];
+      if (seen.length >= MIN_VENUES && !signal?.aborted) {
+        previewed = true;
+        const picked = shortlist(seen, guess(seen), SHORTLIST);
+        yield answer(score(picked, guess(picked), people.map((p, i) => picked.map(() => p.mode !== "transit" || !stops[i])), new Map()), true, true);
+      }
+    }
+    const detailed = await full;
+    // Both lists are cut off somewhere, at different places: a dense area has good spots only one of them mentions.
+    // Details win where both know a place (parseOverpass keeps the first), and nobody waits long for the extra ones.
+    const extra = detailed && quick ? await Promise.race([quick, new Promise<null>((r) => setTimeout(r, EXTRA_WAIT_MS, null))]) : null;
+    const elements = detailed ? [...detailed, ...(extra ?? [])] : await (quick ?? askQuick());
+    if (!elements) throw new Error("no venue source answered");
+    limited = !detailed;
+    venues = venuesInZone(parseOverpass(elements), zone);
+    info = new Map(venues.map((v) => [v.id, openInfo(v, arrivalWithin(minutes))]));
+  }
+
   for (const [k, step] of steps.entries()) {
     if (signal?.aborted) return;
     // Places that will be closed are no choice, so they do not count.
@@ -151,18 +208,11 @@ export async function* runSearch(req: SearchRequest, providers: Providers, opts:
         estimatedPeople: [...estimatedPeople],
       };
       if (k === 0) yield { type: "stage", stage: "venues" };
-      const look = async (boxes: Bbox[]) => {
-        const res = await providers.venues(venueQuery(boxes, req.categories, req.text, req.filters));
-        limited = res.limited;
-        venues = venuesInZone(parseOverpass(res.elements), zone);
-        budgetMin = step.budgetMin;
-        info = new Map(venues.map((v) => [v.id, openInfo(v, arrivalWithin(budgetMin))]));
-      };
       // The best part of the zone first; all of it if that is not enough.
       const core = bestBoxes(zone, (points) => approximateTimes(points, people, areasByBudget, stops));
-      if (core) await look(core);
+      if (core) yield* look(core, zone, step.budgetMin);
       if (signal?.aborted) return;
-      if (!core || !enough()) await look([areaBbox(zone)]);
+      if (!core || !enough()) yield* look([areaBbox(zone)], zone, step.budgetMin);
     } catch {
       if (venues.length > 0) break; // the wider step failed: answer with the narrower one
       yield { type: "error", code: "providers_down" };
@@ -171,18 +221,15 @@ export async function* runSearch(req: SearchRequest, providers: Providers, opts:
   }
 
   const allowed = req.filters.includes("open") ? venues.filter((v) => info.get(v.id)?.open !== "closed") : venues;
-  const result = (scored: ScoredVenue[]): SearchEvent => ({
-    type: "result", venues: rankVenues(scored, "fair"), limited, timeZone, at: at.toISOString(), planned,
-  });
   if (signal?.aborted) return;
   if (allowed.length === 0) {
-    yield result([]);
+    yield answer([], limited, false);
     return;
   }
 
   // 4. Exact times: one matrix call per routed mode, transit from the stops we already have.
   yield { type: "stage", stage: "times" };
-  const approx = approximateTimes(allowed.map((v) => v.point), people, areasByBudget, stops);
+  const approx = guess(allowed);
   // Places closed on arrival only fill the list when there is nothing better.
   const usable = allowed.filter((v) => info.get(v.id)?.open !== "closed");
   const index = new Map(allowed.map((v, i) => [v.id, i]));
@@ -229,18 +276,5 @@ export async function* runSearch(req: SearchRequest, providers: Providers, opts:
   });
 
   // 5. Score and rank.
-  yield result(
-    picked.map((v, k) => {
-      const ts = people.map((_, i) => Math.round(times[i][k]));
-      return {
-        ...v,
-        ...scoreTimes(ts),
-        times: ts,
-        estimated: people.map((_, i) => estimated[i][k]),
-        // Two minutes of tolerance: areas and exact times come from different calculations.
-        over: people.some((p, i) => p.maxMin != null && ts[i] > (p.maxMin + 2) * 60),
-        ...(info.get(v.id) ?? { open: "unknown", changesAt: null }),
-      };
-    }),
-  );
+  yield answer(score(picked, times, estimated, info), limited, false);
 }

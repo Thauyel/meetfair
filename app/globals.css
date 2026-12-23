@@ -203,6 +203,24 @@ html:has(.mf-app) { scroll-padding-bottom: 80px; }
 .mf-facts { display: flex; flex-wrap: wrap; gap: 5px; }
 .mf-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
+.mf-starred { display: block; color: var(--accent); font-size: var(--fs-md); line-height: 1; }
+.mf-board tr.on .mf-starred { color: inherit; }
+
+/* the ballot: places side by side, trips on one scale */
+.mf-ballot > li { padding: 11px; }
+.mf-ballot > li + li { border-top: 0; }
+.mf-ballot > li.lead { background: var(--bg-1); box-shadow: inset 5px 0 0 var(--accent-fill); }
+[dir="rtl"] .mf-ballot > li.lead { box-shadow: inset -5px 0 0 var(--accent-fill); }
+.mf-ballot h2 { font-size: var(--fs-md); overflow-wrap: anywhere; }
+.mf-option { display: flex; align-items: flex-start; gap: 11px; }
+.mf-option .nm { flex: 1; min-width: 0; }
+.mf-option .mf-spot { box-shadow: none; cursor: default; }
+.mf-times { margin-top: 8px !important; }
+.mf-times li { display: grid; grid-template-columns: 16px 1fr 8ch; align-items: center; gap: 8px; height: 20px; }
+.mf-times .mf-meter { margin-top: 0; }
+.mf-times .tb-num { text-align: end; font-size: var(--fs-xs); }
+.mf-voters { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 8px; font-size: var(--fs-xs); color: var(--fg-2); min-height: 18px; }
+
 /* ------------------------------------------------------------ map */
 .mf-map .maplibregl-map { font: inherit; }
 .mf-map .maplibregl-canvas:focus-visible { outline-offset: -3px; }

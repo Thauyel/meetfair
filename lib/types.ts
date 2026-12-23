@@ -97,8 +97,10 @@ export type SearchEvent =
       /** Indexes of people whose area is an estimate (provider failed). */
       estimatedPeople: number[];
     }
+  /** At most one preview comes first: the same shape, with guessed times and without opening hours. */
   | {
       type: "result";
+      preview: boolean;
       venues: ScoredVenue[];
       /** Venue details (hours, accessibility) unavailable, so tag filters were not applied. */
       limited: boolean;

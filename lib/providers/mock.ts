@@ -31,6 +31,10 @@ export const mockProviders: Providers = {
   async transitStops(origin) {
     return mockStops(origin);
   },
+  async quickVenues(q) {
+    // Same places, names only.
+    return (await mockProviders.venues(q)).map((e) => ({ ...e, tags: Object.fromEntries(Object.entries(e.tags ?? {}).filter(([k]) => ["name", "amenity", "leisure"].includes(k))) }));
+  },
   async venues(q) {
     const [w, s, e, n] = q.boxes[0];
     const out: OverpassElement[] = [];
@@ -49,7 +53,7 @@ export const mockProviders: Providers = {
         id++;
       }
     }
-    return { elements: out, limited: false };
+    return out;
   },
   async matrix(sources, targets, mode) {
     return sources.map((s) => targets.map((t) => estimateSeconds(s, t, mode)));

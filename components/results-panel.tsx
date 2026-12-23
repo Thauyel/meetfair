@@ -54,6 +54,10 @@ type Props = {
   onRetry: () => void;
   onShare: () => void;
   onPlan: (v: ScoredVenue, trips: Trip[], at: Date) => void;
+  /** Places picked out for the group to vote on. */
+  starred: string[];
+  onStar: (id: string) => void;
+  onVote: () => void;
 };
 
 export function ResultsPanel(p: Props) {
@@ -98,7 +102,7 @@ export function ResultsPanel(p: Props) {
   );
 }
 
-function Board({ result, searched, names, sort, ranked, selected, routes, hoverId, shown, quarter, heading, ...on }: Props & { result: SearchDone; heading: React.RefObject<HTMLHeadingElement | null> }) {
+function Board({ result, searched, names, sort, ranked, selected, routes, hoverId, shown, quarter, heading, starred, ...on }: Props & { result: SearchDone; heading: React.RefObject<HTMLHeadingElement | null> }) {
   const t = useTranslations();
   const locale = useLocale();
   const best = ranked[0];
@@ -149,10 +153,11 @@ function Board({ result, searched, names, sort, ranked, selected, routes, hoverI
       </div>
 
       <div className="mf-notes">
+        {result.preview && <p className="tb-callout accent" role="status"><span className="tb-dot accent live" aria-hidden="true" /> {t("results.preview")}</p>}
         {result.farApart && <Notice>{t("results.farApart")}</Notice>}
         {(result.limitsBroken || allOver) && <Notice kind="warn">{t("results.limitsBroken")}</Notice>}
         {result.estimatedPeople.length > 0 && <Notice kind="warn">{t("results.estimated", { names: result.estimatedPeople.map((i) => names[i]).join(", ") })}</Notice>}
-        {result.limited && <Notice>{t(tagFilters ? "results.limitedFilters" : "results.limited")}</Notice>}
+        {result.limited && !result.preview && <Notice>{t(tagFilters ? "results.limitedFilters" : "results.limited")}</Notice>}
         {otherZone && <Notice>{t("results.timeZone", { zone: result.timeZone.replace(/_/g, " ") })}</Notice>}
       </div>
 
@@ -161,7 +166,12 @@ function Board({ result, searched, names, sort, ranked, selected, routes, hoverI
           <span className="tb-seg" role="group" aria-label={t("results.sortLabel")}>
             {SORTS.map((s) => <button key={s} type="button" className="tb-btn sm" aria-pressed={sort === s} title={t(`results.sortHint.${s}`)} onClick={() => on.onSort(s)}>{t(`results.sort.${s}`)}</button>)}
           </span>
-          {ranked.length > 1 && <button type="button" className="tb-btn sm primary" onClick={pickForUs} disabled={!!picking}>{t("results.pick")}</button>}
+          {ranked.length > 1 && (
+            <span className="tb-row" style={{ gap: 5 }}>
+              <button type="button" className="tb-btn sm primary" onClick={pickForUs} disabled={!!picking}>{t("results.pick")}</button>
+              <button type="button" className="tb-btn sm primary" onClick={on.onVote} title={t("vote.startHint")}>{starred.length >= 2 ? t("vote.startStarred", { count: starred.length }) : t("vote.start")}</button>
+            </span>
+          )}
         </div>
         <table className="tb-table grid mf-board">
           <thead>
@@ -175,7 +185,7 @@ function Board({ result, searched, names, sort, ranked, selected, routes, hoverI
           <tbody>
             {visible.map((v, i) => (
               <Row key={v.id} venue={v} rank={i + 1} open={v.id === selected?.id} hot={v.id === hoverId || v.id === picking} result={result} searched={searched} names={names}
-                routes={v.id === selected?.id ? routes : []} onToggle={() => on.onSelect(v.id === selected?.id ? null : v.id)} onHover={on.onHover} onPlan={on.onPlan} />
+                routes={v.id === selected?.id ? routes : []} onToggle={() => on.onSelect(v.id === selected?.id ? null : v.id)} onHover={on.onHover} onPlan={on.onPlan} starred={starred.includes(v.id)} onStar={() => on.onStar(v.id)} />
             ))}
           </tbody>
         </table>
@@ -187,7 +197,7 @@ function Board({ result, searched, names, sort, ranked, selected, routes, hoverI
 
 type RowProps = {
   venue: ScoredVenue; rank: number; open: boolean; hot: boolean; result: SearchDone; searched: AppState; names: string[];
-  routes: (Route | null | undefined)[]; onToggle: () => void; onHover: (id: string | null) => void; onPlan: Props["onPlan"];
+  routes: (Route | null | undefined)[]; onToggle: () => void; onHover: (id: string | null) => void; onPlan: Props["onPlan"]; starred: boolean; onStar: () => void;
 };
 
 function OpenTag({ venue, at, timeZone }: { venue: ScoredVenue; at: Date; timeZone: string }) {
@@ -202,7 +212,7 @@ function OpenTag({ venue, at, timeZone }: { venue: ScoredVenue; at: Date; timeZo
 
 const LEVEL_TAG = { great: "fill", good: "fill", uneven: "", lopsided: "warn" } as const;
 
-function Row({ venue, rank, open, hot, result, searched, names, routes, onToggle, onHover, onPlan }: RowProps) {
+function Row({ venue, rank, open, hot, result, searched, names, routes, onToggle, onHover, onPlan, starred, onStar }: RowProps) {
   const t = useTranslations();
   const locale = useLocale();
   const ref = useRef<HTMLTableRowElement>(null);
@@ -222,7 +232,7 @@ function Row({ venue, rank, open, hot, result, searched, names, routes, onToggle
     <Fragment>
       {/* The whole row reacts to the mouse; the button inside is what keyboards and screen readers use. */}
       <tr ref={ref} id={`venue-${venue.id}`} className={`row${open || hot ? " on" : ""}${off ? " off" : ""}`} onClick={onToggle} onMouseEnter={() => onHover(venue.id)} onMouseLeave={() => onHover(null)}>
-        <td className="c-rank tb-num">{rank}</td>
+        <td className="c-rank tb-num">{rank}{starred && <span className="mf-starred" role="img" aria-label={t("vote.starred")}>★</span>}</td>
         <td>
           <button type="button" className="mf-place" aria-expanded={open} aria-controls={open ? detail : undefined} onClick={(e) => {
             e.stopPropagation();
@@ -239,14 +249,14 @@ function Row({ venue, rank, open, hot, result, searched, names, routes, onToggle
       </tr>
       {open && (
         <tr className="detail"><td colSpan={4} id={detail}>
-          <Detail venue={venue} name={name} at={at} result={result} searched={searched} names={names} routes={routes} onPlan={onPlan} />
+          <Detail venue={venue} name={name} at={at} result={result} searched={searched} names={names} routes={routes} onPlan={onPlan} starred={starred} onStar={onStar} />
         </td></tr>
       )}
     </Fragment>
   );
 }
 
-function Detail({ venue, at, result, searched, names, routes, onPlan }: Pick<RowProps, "venue" | "result" | "searched" | "names" | "routes" | "onPlan"> & { name: string; at: Date }) {
+function Detail({ venue, at, result, searched, names, routes, onPlan, starred, onStar }: Pick<RowProps, "venue" | "result" | "searched" | "names" | "routes" | "onPlan" | "starred" | "onStar"> & { name: string; at: Date }) {
   const t = useTranslations();
   const locale = useLocale();
   const [mapApp, setMapApp] = useState<MapApp>(loadMapApp);
@@ -275,6 +285,7 @@ function Detail({ venue, at, result, searched, names, routes, onPlan }: Pick<Row
       {address && <p>{address}</p>}
       <div className="mf-actions">
         <button type="button" className="tb-btn primary" onClick={() => onPlan(venue, trips, at)}>{t("plan.make")}</button>
+        <button type="button" className="tb-btn" aria-pressed={starred} onClick={onStar}>{starred ? "★" : "☆"} {t("vote.star")}</button>
         {web && <a className="tb-btn" href={web} target="_blank" rel="noopener noreferrer nofollow">{t("venue.website")}</a>}
         {menu && <a className="tb-btn" href={menu} target="_blank" rel="noopener noreferrer nofollow">{t("venue.menu")}</a>}
         {phone && <a className="tb-btn" href={phone.href}>{phone.text}</a>}

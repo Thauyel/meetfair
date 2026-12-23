@@ -4,7 +4,7 @@ import { roundCoord } from "../geo";
 import type { Providers, RoutedMode } from "../search";
 import type { LatLon, Mode, Route } from "../types";
 import { mockProviders, mockRoute } from "./mock";
-import { fetchVenues, transitousPlan, transitousStops, valhallaIsochrones, valhallaMatrix, valhallaRoute } from "./routing";
+import { overpassVenues, photonVenues, transitousPlan, transitousStops, valhallaIsochrones, valhallaMatrix, valhallaRoute } from "./routing";
 
 /** MOCK_PROVIDERS=1 (e2e tests, offline dev) answers from synthetic data and never hits public servers. */
 export const MOCK = process.env.MOCK_PROVIDERS === "1";
@@ -32,11 +32,14 @@ async function transit(origin: LatLon, departAt: string, maxMin: number) {
 
 async function venues(q: VenueQuery) {
   "use cache";
-  const found = await fetchVenues(q);
-  // Without details it is a stopgap: keep it briefly, so the next search can get the full answer.
-  if (found.limited) cacheLife("minutes");
-  else cacheLife("days");
-  return found;
+  cacheLife("days");
+  return overpassVenues(q);
+}
+
+async function quickVenues(q: VenueQuery) {
+  "use cache";
+  cacheLife("days");
+  return photonVenues(q);
 }
 
 async function matrix(sources: LatLon[], targets: LatLon[], mode: RoutedMode) {
@@ -61,6 +64,7 @@ const liveProviders: Providers = {
   isochrones: (o, m, b) => isochrones(round(o), m, [...b]),
   transitStops: (o, t, max) => transit(round(o), bucket(t), max),
   venues: (q) => venues(q),
+  quickVenues: (q) => quickVenues(q),
   matrix: (s, t, m) => matrix(s.map(round), t, m),
 };
 

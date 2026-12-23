@@ -186,7 +186,8 @@
       "busy": "Zu viele Suchen in kurzer Zeit. Bitte warte eine Minute.",
       "internal": "Etwas ist schiefgelaufen. Bitte versuche es erneut.",
       "network": "Server nicht erreichbar. Prüfe deine Verbindung."
-    }
+    },
+    "preview": "Erster Blick. Öffnungszeiten und genaue Zeiten sind unterwegs…"
   },
   "trip": {
     "leave": "Los",
@@ -282,5 +283,42 @@
     "privacy": "Keine Konten, kein Tracking, keine Datenbank: Deine Suche steckt nur in ihrem Link.",
     "data": "Daten",
     "source": "Quellcode"
+  },
+  "home": {
+    "title": "Heimweg",
+    "last": "letzte Verbindung {time}",
+    "early": "nach {time} keine Verbindung",
+    "walk": "zu Fuß, {time}",
+    "hint": "Letzte Verbindung mit Bus und Bahn vor {time} laut Fahrplan."
+  },
+  "vote": {
+    "title": "Wo treffen wir uns?",
+    "intro": "Wähle alle Orte, die dir passen. Schick deine Stimme dann zurück an die Gruppe.",
+    "broken": "Dieser Abstimmungslink ist beschädigt. Frag noch einmal danach oder fang neu an.",
+    "new": "Orte finden",
+    "places": "Orte",
+    "progress": "{voted} von {all} haben abgestimmt",
+    "like": "{place} gefällt mir",
+    "yes": "Ja",
+    "times": "Fahrzeiten",
+    "liked": "Gefällt: {names}",
+    "none": "Noch keine Stimmen",
+    "whoFirst": "Wähle zuerst, wer du bist.",
+    "hasVoted": "hat abgestimmt",
+    "leading": "Liegt vorn",
+    "decided": "Alle haben abgestimmt",
+    "tie": "Gleichstand; der kürzere längste Weg entscheidet.",
+    "send": "Meine Stimme senden",
+    "invite": "Gruppe einladen",
+    "hint": "Jeder Link enthält alle bisher bekannten Stimmen. Die Reihenfolge ist egal.",
+    "shareHint": "Schick das an deine Gruppe. Wer es öffnet, sieht die Stimmen und kann selbst abstimmen.",
+    "message": "Wo treffen wir uns? Stimm für die Orte, die dir gefallen:",
+    "messageVoted": "Meine Stimme: {places}. Jetzt du:",
+    "start": "Abstimmen",
+    "startStarred": "Über {count} Orte abstimmen",
+    "startHint": "Die Gruppe stimmt über die markierten oder die vier besten Orte ab",
+    "star": "Vormerken",
+    "starred": "vorgemerkt",
+    "max": "Höchstens {max} Orte stehen zur Wahl"
   }
 }

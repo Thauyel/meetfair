@@ -2,13 +2,13 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "@/i18n/navigation";
 import {
   clearRecent, homeFromTimeZone, loadFriends, loadGroup, loadRecent, newGroupId, removeFriend, saveFriend, saveGroup, saveRecent, type Recent,
 } from "@/lib/client";
 import { rankVenues } from "@/lib/engine/rank";
-import { navigation } from "@/lib/leaving";
+import { arrived, isLeaving } from "@/lib/leaving";
 import { encodePlan } from "@/lib/plan";
+import { encodePoll, MAX_OPTIONS, MIN_OPTIONS } from "@/lib/poll";
 import {
   calledName, decodeRole, decodeState, emptyPerson, encodeState, hideExact, isReady, mergeReply, type AppState, type LinkRole, type PersonDraft,
 } from "@/lib/share-state";
@@ -23,9 +23,13 @@ import { coordinates, reverseLabel } from "./location-input";
 import { ResultsPanel } from "./results-panel";
 import { ShareDialog } from "./share-dialog";
 import { tripSeconds, type Trip } from "./trips";
+import { useGo } from "./use-go";
 import { useRoutes, useSearch } from "./use-search";
 
 const MapView = lazy(() => import("./map-view"));
+
+/** Survives a look at the vote page: people come back to add one more place. */
+let shortlist: { search: AppState | null; venues: ScoredVenue[] } = { search: null, venues: [] };
 
 let nextId = 0;
 const newId = () => `p${nextId++}`;
@@ -60,7 +64,7 @@ function start(): Start {
 export default function MeetApp({ intro, footer }: { intro: React.ReactNode; footer: React.ReactNode }) {
   const t = useTranslations();
   const locale = useLocale();
-  const router = useRouter();
+  const go = useGo();
   const [begin] = useState(start);
   const [state, setState] = useState<AppState>(begin.state);
   const [ids, setIds] = useState(() => state.people.map(newId));
@@ -68,7 +72,7 @@ export default function MeetApp({ intro, footer }: { intro: React.ReactNode; foo
   const [group, setGroup] = useState(begin.group);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [hoverId, setHoverId] = useState<string | null>(null);
-  const [shown, setShown] = useState(RESULTS_SHOWN);
+    const [shown, setShown] = useState(RESULTS_SHOWN);
   const [pinFor, setPinFor] = useState<number | null>(null);
   const [showAreas, setShowAreas] = useState(true);
   const [recent, setRecent] = useState<Recent[]>(loadRecent);
@@ -76,6 +80,10 @@ export default function MeetApp({ intro, footer }: { intro: React.ReactNode; foo
   const [home, setHome] = useState<LatLon | null>(null);
   const [sharing, setSharing] = useState<"search" | "reply" | number | null>(null);
   const { view, zone, searched, run, cancel, kept } = useSearch(begin.state);
+  const [starred, setStarred] = useState<ScoredVenue[]>(() => (searched && shortlist.search === searched ? shortlist.venues : []));
+  useEffect(() => {
+    shortlist = { search: searched, venues: starred };
+  }, [searched, starred]);
   const panelRef = useRef<HTMLDivElement>(null);
 
   const nameOf = useCallback((p: PersonDraft, i: number) => calledName(p) || t("people.person", { n: i + 1 }), [t]);
@@ -91,9 +99,9 @@ export default function MeetApp({ intro, footer }: { intro: React.ReactNode; foo
   // The URL is the source of truth for sharing: keep it in step with the state. Slightly delayed, because browsers
   // refuse history updates on every keystroke.
   useEffect(() => {
-    navigation.leaving = false;
+    arrived();
     const id = setTimeout(() => {
-      if (navigation.leaving) return;
+      if (isLeaving()) return;
       window.history.replaceState({ mf: panel }, "", linkFor(state, { g: group || (asking != null ? begin.role.group : ""), ask: asking != null ? String(asking) : "" }));
     }, 200);
     return () => clearTimeout(id);
@@ -133,6 +141,7 @@ export default function MeetApp({ intro, footer }: { intro: React.ReactNode; foo
   const search = useCallback((s: AppState) => {
     setSelectedId(null);
     setHoverId(null);
+    setStarred([]);
     setPinFor(null);
     setShown(RESULTS_SHOWN);
     void run(s, () => setRecent(saveRecent(s)));
@@ -213,8 +222,18 @@ export default function MeetApp({ intro, footer }: { intro: React.ReactNode; foo
   const inResults = panel === "results" && searched != null;
   const shownPeople = inResults ? searched.people : state.people;
   const result = view.status === "done" ? view.result : null;
-  const ranked = useMemo(() => (result ? rankVenues(result.venues, state.sort) : []), [result, state.sort]);
+  // The full answer replaces the preview. Whatever is being looked at stays, even if it did not make the final list.
+  const [opened, setOpened] = useState<ScoredVenue | null>(null);
+  const ranked = useMemo(() => {
+    if (!result) return [];
+    const lost = opened && opened.id === selectedId && !result.venues.some((v) => v.id === opened.id);
+    return rankVenues(lost ? [...result.venues, opened] : result.venues, state.sort);
+  }, [result, state.sort, opened, selectedId]);
   const selected = inResults ? (ranked.find((v) => v.id === selectedId) ?? null) : null;
+  const select = useCallback((id: string | null) => {
+    setSelectedId(id);
+    setOpened(ranked.find((v) => v.id === id) ?? null);
+  }, [ranked]);
   const at = useMemo(() => (selected && result ? arrivalTime(result.at, result.planned, selected.max) : null), [selected, result]);
   const routes = useRoutes(selected, selected && searched ? searched.people : null, at);
 
@@ -257,7 +276,30 @@ export default function MeetApp({ intro, footer }: { intro: React.ReactNode; foo
       note: "",
       people: searched.people.map((p, i) => ({ ...p, seconds: tripSeconds(trips[i], when), estimated: trips[i].estimated && !trips[i].route })),
     });
-    router.push(`/plan?${query}`);
+    go(`/plan?${query}`);
+  }
+
+  function star(id: string) {
+    const v = ranked.find((x) => x.id === id);
+    if (starred.some((x) => x.id === id)) setStarred(starred.filter((x) => x.id !== id));
+    else if (starred.length >= MAX_OPTIONS) toast(t("vote.max", { max: MAX_OPTIONS }));
+    else if (v) setStarred([...starred, v]);
+  }
+
+  /** The starred places, or simply the best few, as a link the group can vote on. */
+  function startVote() {
+    if (!searched || !result) return;
+    const good = ranked.filter((v) => !v.over && v.open !== "closed");
+    const options = starred.length >= MIN_OPTIONS ? starred : (good.length >= MIN_OPTIONS ? good : ranked).slice(0, 4);
+    go(`/vote?${encodePoll({
+      id: newGroupId(),
+      options: options.map((v) => ({ name: venueName(v, locale), category: v.category, point: v.point, address: addressOf(v.tags), seconds: v.times, estimated: v.estimated })),
+      people: searched.people,
+      // "Now" will have passed by the time everyone has voted.
+      at: result.planned ? new Date(result.at) : null,
+      timeZone: result.timeZone,
+      votes: searched.people.map(() => null),
+    })}`);
   }
 
   const seat = typeof sharing === "number" ? sharing : null;
@@ -278,7 +320,7 @@ export default function MeetApp({ intro, footer }: { intro: React.ReactNode; foo
             hoverId={hoverId}
             home={home}
             pinning={pinFor != null}
-            onSelect={setSelectedId}
+            onSelect={select}
             onHover={setHoverId}
             onPick={(point) => pinFor != null && void placeOnMap(pinFor, point)}
             onMove={inResults ? undefined : (i, point) => void placeOnMap(i, point)}
@@ -324,12 +366,15 @@ export default function MeetApp({ intro, footer }: { intro: React.ReactNode; foo
             quarter={quarter && quarter.at === best ? quarter.name : null}
             onMore={() => setShown((n) => n + RESULTS_SHOWN)}
             onSort={(sort) => patch({ sort })}
-            onSelect={setSelectedId}
+            onSelect={select}
             onHover={setHoverId}
             onEdit={edit}
             onRetry={() => search(searched)}
             onShare={() => setSharing("search")}
             onPlan={makePlan}
+            starred={starred.map((v) => v.id)}
+            onStar={star}
+            onVote={startVote}
           />
         ) : (
           <EditPanel

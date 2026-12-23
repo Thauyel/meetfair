@@ -186,7 +186,8 @@
       "busy": "Too many searches in a short time. Please wait a minute.",
       "internal": "Something went wrong. Please try again.",
       "network": "Couldn't reach the server. Check your connection."
-    }
+    },
+    "preview": "First look. Opening hours and exact times are on their way…"
   },
   "trip": {
     "leave": "Leaves",
@@ -282,5 +283,42 @@
     "privacy": "No accounts, no tracking, no database: your search lives only in its link.",
     "data": "Data",
     "source": "Source code"
+  },
+  "home": {
+    "title": "Getting home",
+    "last": "last connection {time}",
+    "early": "no connection after {time}",
+    "walk": "on foot, {time}",
+    "hint": "Last connection by public transport before {time}, according to the timetable."
+  },
+  "vote": {
+    "title": "Where do we meet?",
+    "intro": "Choose every place you would be happy with. Then send your vote back to the group.",
+    "broken": "This vote link is damaged. Ask for it again, or start over.",
+    "new": "Find places",
+    "places": "Places",
+    "progress": "{voted} of {all} voted",
+    "like": "I like {place}",
+    "yes": "Yes",
+    "times": "Travel times",
+    "liked": "Liked by {names}",
+    "none": "No votes yet",
+    "whoFirst": "First choose who you are.",
+    "hasVoted": "has voted",
+    "leading": "Ahead so far",
+    "decided": "Everyone has voted",
+    "tie": "Tied on votes; the shorter longest trip decides.",
+    "send": "Send my vote",
+    "invite": "Invite the group",
+    "hint": "Every link carries all votes known so far. The order does not matter.",
+    "shareHint": "Send this to your group. Whoever opens it sees the votes so far and can add their own.",
+    "message": "Where do we meet? Vote for the places you like:",
+    "messageVoted": "My vote: {places}. Now you:",
+    "start": "Vote together",
+    "startStarred": "Vote on {count} places",
+    "startHint": "Lets the group vote on the starred places, or on the best four",
+    "star": "Shortlist",
+    "starred": "on the shortlist",
+    "max": "At most {max} places can be voted on"
   }
 }

@@ -5,12 +5,13 @@ import { lazy, Suspense, useEffect, useMemo, useState, useSyncExternalStore } fr
 import { Link } from "@/i18n/navigation";
 import { copyText, loadMapApp, loadMe, saveMapApp, saveMe, type MapApp } from "@/lib/client";
 import { googleCalendarLink, toIcs } from "@/lib/ics";
-import { navigation } from "@/lib/leaving";
-import { decodePlan, encodePlan, leavesAt, MAX_NOTE, type Plan } from "@/lib/plan";
+import { arrived, isLeaving, startLeaving } from "@/lib/leaving";
+import { decodePlan, encodePlan, planKey, leavesAt, MAX_NOTE, type Plan } from "@/lib/plan";
 import { calledName, encodeState, hideExact } from "@/lib/share-state";
 import { formatDay, formatTime, toWallClock } from "@/lib/time";
 import { formatMinutes } from "@/lib/ui";
 import { Section, toast } from "./bits";
+import { GettingHome } from "./getting-home";
 import { ShareDialog } from "./share-dialog";
 import { MapAppPicker, Trips, tripSeconds, type Trip } from "./trips";
 import { useRoutes } from "./use-search";
@@ -45,7 +46,7 @@ function Live({ plan }: { plan: Plan }) {
   const [note, setNote] = useState(plan.note);
   const [sharing, setSharing] = useState(false);
   const [mapApp, setMapApp] = useState<MapApp>(loadMapApp);
-  const key = `${plan.at.getTime()},${plan.point.lat},${plan.point.lon}`;
+  const key = planKey(plan);
   const [me, setMe] = useState<number | null>(() => loadMe(key));
 
   const over = now > plan.at.getTime() + 3 * HOUR;
@@ -63,8 +64,8 @@ function Live({ plan }: { plan: Plan }) {
   // The note belongs to the plan, so it belongs in the link.
   const link = (hide: boolean) => `${window.location.origin}/${locale}/plan?${encodePlan({ ...plan, note: note.trim(), people: hide ? plan.people.map((p) => ({ ...p, ...hideExact(p) })) : plan.people })}`;
   useEffect(() => {
-    navigation.leaving = false;
-    const id = setTimeout(() => navigation.leaving || window.history.replaceState(null, "", link(false)), 250);
+    arrived();
+    const id = setTimeout(() => isLeaving() || window.history.replaceState(null, "", link(false)), 250);
     return () => clearTimeout(id);
     // link is rebuilt on every render; only the note changes it
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -129,6 +130,8 @@ function Live({ plan }: { plan: Plan }) {
         <div className="mf-noprint" style={{ marginTop: 11 }}><MapAppPicker value={mapApp} onChange={(a) => (setMapApp(a), saveMapApp(a))} /></div>
       </Section>
 
+      {askRoutes && <GettingHome trips={trips} from={plan.point} at={plan.at} timeZone={plan.timeZone} />}
+
       <div className="mf-map mf-planmap mf-noprint">
         <Suspense fallback={<div className="tb-skel" style={{ height: "100%" }} />}>
           <MapView people={trips.map((x) => ({ point: x.from, name: x.name }))} spots={[{ id: "plan", point: plan.point, name: plan.name, text: "★" }]} routes={routes.map((r) => r ?? null)} />
@@ -145,7 +148,7 @@ function Live({ plan }: { plan: Plan }) {
             <a className="tb-btn" href={googleCalendarLink(event)} target="_blank" rel="noopener noreferrer">Google Calendar ↗</a>
             <button type="button" className="tb-btn" onClick={() => window.print()}>{t("plan.print")}</button>
           </div>
-          <p><Link className="tb-link go" href={`/?${again}`}>{t("plan.elsewhere")}</Link></p>
+          <p><Link className="tb-link go" href={`/?${again}`} onClick={startLeaving}>{t("plan.elsewhere")}</Link></p>
         </div>
       </Section>
 

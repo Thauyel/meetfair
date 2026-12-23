@@ -43,6 +43,14 @@ export const wallMinutes = (a: string, b: string): number => (Date.parse(`${b}:0
 export const isWallClock = (s: string): boolean =>
   /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(s) && !Number.isNaN(Date.parse(`${s}:00Z`)) && new Date(`${s}:00Z`).toISOString().startsWith(s);
 
+export function isValidZone(timeZone: string): boolean {
+  try {
+    return !!timeZone && !!new Intl.DateTimeFormat("en", { timeZone });
+  } catch {
+    return false;
+  }
+}
+
 /** "19:05" in every language, like a departures board: same width, and no mistaking morning for evening. */
 export function formatTime(d: Date, locale: string, timeZone: string): string {
   return new Intl.DateTimeFormat(locale, { timeZone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(d);

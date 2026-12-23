@@ -3,7 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { LOCALE_NAMES, routing, type Locale } from "@/i18n/routing";
-import { navigation } from "@/lib/leaving";
+import { startLeaving } from "@/lib/leaving";
 import { ThemeButton } from "./theme";
 
 export function SiteHeader() {
@@ -13,7 +13,7 @@ export function SiteHeader() {
   const pathname = usePathname();
   // The search lives in the query string: keep it when the language changes.
   const switchLocale = (l: Locale) => {
-    navigation.leaving = true;
+    startLeaving();
     router.replace({ pathname, query: Object.fromEntries(new URLSearchParams(window.location.search)) }, { locale: l });
   };
 

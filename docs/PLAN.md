@@ -131,7 +131,7 @@ Each step ends with lint, types, unit tests and end-to-end tests green, and its 
 
 | Idea | Why not |
 |---|---|
-| Live voting, chat, live location | Needs a server-side store or a third party. The link is the shared state. |
+| Chat, live location | Needs a server-side store or a third party. The link is the shared state. *(Voting was on this list too; section 8 shows how it works without a server.)* |
 | Ratings and photos | No open source of good quality; scraping is out. |
 | Weather at the meeting time | Nice, but one more third party for little decision value. Revisit. |
 | Prices, booking | No open data. |
@@ -153,3 +153,13 @@ Each step ends with lint, types, unit tests and end-to-end tests green, and its 
 | Real data | Berlin, Istanbul, Milan, Milan–Turin | The best places could be cut off by Overpass's result limit (A8); waiting time shown as travel time; a too generous "very fair" |
 | Tests | 45 browser tests on desktop and phone, axe on every main screen | Map worker missing offline; French and Indonesian wider than 360 px; a pending address update could cancel a language switch; the app's own route limit was too tight for eight people |
 | Code | Two passes over the whole change | Addresses could leak through names in "hidden" plans; Overpass timeouts cached as empty areas; queueing counted as a slow provider; closed places counted as enough; answers opened twice added a person twice; a reload lost a friend's answer; full storage looked like being offline |
+
+## 8. Second round
+
+| What | Why | How |
+|---|---|---|
+| **First look in 3 seconds** | 10 to 13 s of waiting, most of it for opening hours | Two sources at once. The fast one gives a preview with estimated times; the detailed one replaces it. Nothing being read is closed, and a dying connection leaves the preview standing. Measured live: 2.5 to 4 s instead of 10 to 13 s. |
+| **Better lists** | Each source cuts off its list somewhere else | Merged: details from one, extra places from the other. |
+| **Vote together** | The app found places but did not help a group agree | Approval voting on 2 to 6 places. Votes travel in the link and merge in any order, newest per person first, so every device reaches the same result. Ties go to the fairer trip. |
+| **Getting home** | For an evening out, the way back matters as much | The last connection before 03:30 for everyone who came by public transport, and a warning when there is none after the meeting. |
+| **One way to navigate** | A delayed address update could cancel any navigation | `components/use-go.ts` |

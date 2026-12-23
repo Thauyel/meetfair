@@ -3,7 +3,7 @@ import { allow } from "../limit";
 import { decodeLine, encodeLine } from "../polyline";
 import { expandLink, isShortLink } from "./expand";
 import { fetchJson, hedge } from "./http";
-import { fetchVenues, withoutTown } from "./routing";
+import { overpassVenues, withoutTown } from "./routing";
 import { z } from "zod";
 
 const later = <T,>(ms: number, v: T) => () => new Promise<T>((r) => setTimeout(() => r(v), ms));
@@ -41,15 +41,26 @@ describe("providers", () => {
     expect(await Promise.all([ask(), ask(), ask(), ask()])).toEqual([1, 1, 1, 1]);
   });
 
+  it("tries a busy provider once more, but not one that is down", async () => {
+    const answers = (...status: number[]) => {
+      const f = vi.fn(async () => (status.length > 1 ? new Response(null, { status: status.shift() }) : status[0] === 200 ? Response.json(1) : new Response(null, { status: status[0] })));
+      vi.stubGlobal("fetch", f);
+      return f;
+    };
+    const ask = () => fetchJson("https://x.test", z.number(), { provider: "retry-test", gapMs: 0 });
+    answers(504, 200);
+    expect(await ask()).toBe(1);
+    const always = answers(503);
+    await expect(ask()).rejects.toThrow("503");
+    expect(always).toHaveBeenCalledTimes(2);
+    const broken = answers(500);
+    await expect(ask()).rejects.toThrow("500");
+    expect(broken).toHaveBeenCalledTimes(1);
+  });
+
   it("an Overpass that ran out of time is not an empty city", async () => {
-    vi.stubGlobal("fetch", vi.fn(async (url: string) =>
-      Response.json(url.includes("photon")
-        ? { features: [{ geometry: { coordinates: [29, 41] }, properties: { osm_type: "N", osm_id: 1, osm_key: "amenity", osm_value: "cafe", name: "A" } }] }
-        : { elements: [], remark: 'runtime error: Query timed out in "query" at line 1 after 3 seconds.' }),
-    ));
-    const found = await fetchVenues({ boxes: [[28.9, 40.9, 29.1, 41.1]], categories: ["cafe"], text: "", filters: [] });
-    expect(found.limited).toBe(true);
-    expect(found.elements).toHaveLength(1);
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ elements: [], remark: 'runtime error: Query timed out in "query" at line 1 after 3 seconds.' })));
+    await expect(overpassVenues({ boxes: [[28.9, 40.9, 29.1, 41.1]], categories: ["cafe"], text: "", filters: [] })).rejects.toThrow("timed out");
   });
 });
 

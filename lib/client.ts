@@ -75,6 +75,12 @@ export const loadGroup = (id: string): AppState | null => {
 export const saveGroup = (id: string, s: AppState) => save("groups", [[id, encodeState(s)], ...loadGroups().filter(([g]) => g !== id)].slice(0, MAX_GROUPS));
 export const newGroupId = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => (b % 36).toString(36)).join("");
 
+/** Votes this device has seen, by poll, as text (see lib/poll.ts). */
+const MAX_POLLS = 20;
+const loadPolls = () => load<[string, string][]>("polls", (v) => (Array.isArray(v) ? v.filter((g) => Array.isArray(g) && typeof g[0] === "string" && typeof g[1] === "string") : null), []);
+export const loadVotes = (id: string): string => loadPolls().find(([g]) => g === id)?.[1] ?? "";
+export const saveVotes = (id: string, votes: string) => save("polls", [[id, votes], ...loadPolls().filter(([g]) => g !== id)].slice(0, MAX_POLLS));
+
 export const MAP_APPS = ["google", "apple", "osm"] as const;
 export type MapApp = (typeof MAP_APPS)[number];
 export const loadMapApp = () => load<MapApp>("maps", (v) => MAP_APPS.find((a) => a === v) ?? null, /iPhone|iPad|Macintosh/.test(navigator.userAgent) ? "apple" : "google");
@@ -110,7 +116,9 @@ export async function copyText(text: string): Promise<"copied" | "failed"> {
   }
 }
 
-/** Who this device belongs to on the plan it last looked at. */
-export const loadMe = (plan: string) =>
-  load<number | null>("me", (v) => (Array.isArray(v) && v[0] === plan && Number.isInteger(v[1]) && v[1] >= 0 && v[1] < MAX_PEOPLE ? (v[1] as number) : null), null);
-export const saveMe = (plan: string, index: number | null) => save("me", index == null ? null : [plan, index]);
+/** Who this device belongs to, for each plan and vote it has opened lately. */
+const MAX_SELVES = 20;
+const loadSelves = () => load<[string, number][]>("me", (v) => (Array.isArray(v) ? v.filter((x) => Array.isArray(x) && typeof x[0] === "string" && Number.isInteger(x[1]) && x[1] >= 0 && x[1] < MAX_PEOPLE) : null), []);
+export const loadMe = (page: string): number | null => loadSelves().find(([k]) => k === page)?.[1] ?? null;
+export const saveMe = (page: string, index: number | null) =>
+  save("me", [...(index == null ? [] : [[page, index]]), ...loadSelves().filter(([k]) => k !== page)].slice(0, MAX_SELVES));

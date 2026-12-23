@@ -186,7 +186,8 @@
       "busy": "Trop de recherches en peu de temps. Attendez une minute.",
       "internal": "Une erreur s'est produite. Veuillez réessayer.",
       "network": "Impossible de joindre le serveur. Vérifiez votre connexion."
-    }
+    },
+    "preview": "Premier aperçu. Les horaires et les temps exacts arrivent…"
   },
   "trip": {
     "leave": "Départ",
@@ -282,5 +283,42 @@
     "privacy": "Pas de compte, pas de pistage, pas de base de données : votre recherche n'existe que dans son lien.",
     "data": "Données",
     "source": "Code source"
+  },
+  "home": {
+    "title": "Retour à la maison",
+    "last": "dernier départ {time}",
+    "early": "plus rien après {time}",
+    "walk": "à pied, {time}",
+    "hint": "Dernier départ en transports en commun avant {time}, selon les horaires."
+  },
+  "vote": {
+    "title": "Où se retrouve-t-on ?",
+    "intro": "Choisissez tous les lieux qui vous conviennent. Renvoyez ensuite votre vote au groupe.",
+    "broken": "Ce lien de vote est abîmé. Redemandez-le ou recommencez.",
+    "new": "Trouver des lieux",
+    "places": "Lieux",
+    "progress": "{voted} sur {all} ont voté",
+    "like": "{place} me plaît",
+    "yes": "Oui",
+    "times": "Temps de trajet",
+    "liked": "Plaît à {names}",
+    "none": "Pas encore de vote",
+    "whoFirst": "Choisissez d'abord qui vous êtes.",
+    "hasVoted": "a voté",
+    "leading": "En tête pour l'instant",
+    "decided": "Tout le monde a voté",
+    "tie": "Égalité ; le trajet le plus long le plus court départage.",
+    "send": "Envoyer mon vote",
+    "invite": "Inviter le groupe",
+    "hint": "Chaque lien contient tous les votes connus. L'ordre n'a pas d'importance.",
+    "shareHint": "Envoyez ceci au groupe. Chacun voit les votes et peut ajouter le sien.",
+    "message": "Où se retrouve-t-on ? Vote pour les lieux qui te plaisent :",
+    "messageVoted": "Mon vote : {places}. À toi :",
+    "start": "Voter ensemble",
+    "startStarred": "Voter sur {count} lieux",
+    "startHint": "Le groupe vote sur les lieux marqués ou sur les quatre meilleurs",
+    "star": "Présélectionner",
+    "starred": "présélectionné",
+    "max": "On peut voter sur {max} lieux au maximum"
   }
 }

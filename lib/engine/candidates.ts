@@ -109,7 +109,10 @@ const slimTags = (tags: Record<string, string>) =>
 export function parseOverpass(elements: OverpassElement[]): Venue[] {
   const out: Venue[] = [];
   const seen = new Map<string, LatLon[]>();
+  const ids = new Set<string>();
   for (const el of elements) {
+    const id = `${el.type[0]}${el.id}`;
+    if (ids.has(id)) continue; // the same place from a second source, which may put it a little elsewhere
     const lat = el.lat ?? el.center?.lat;
     const lon = el.lon ?? el.center?.lon;
     const tags = el.tags ?? {};
@@ -122,7 +125,8 @@ export function parseOverpass(elements: OverpassElement[]): Venue[] {
     const same = seen.get(key) ?? [];
     if (same.some((q) => haversine(q, p) < 40)) continue;
     seen.set(key, [...same, p]);
-    out.push({ id: `${el.type[0]}${el.id}`, name, category, point: p, tags: slimTags(tags) });
+    ids.add(id);
+    out.push({ id, name, category, point: p, tags: slimTags(tags) });
   }
   return out;
 }

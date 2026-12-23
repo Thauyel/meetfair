@@ -186,7 +186,8 @@
       "busy": "Demasiadas búsquedas en poco tiempo. Espera un minuto.",
       "internal": "Algo salió mal. Inténtalo de nuevo.",
       "network": "No se pudo conectar con el servidor. Revisa tu conexión."
-    }
+    },
+    "preview": "Primer vistazo. Los horarios y tiempos exactos están en camino…"
   },
   "trip": {
     "leave": "Sale",
@@ -282,5 +283,42 @@
     "privacy": "Sin cuentas, sin rastreo, sin base de datos: tu búsqueda vive solo en su enlace.",
     "data": "Datos",
     "source": "Código fuente"
+  },
+  "home": {
+    "title": "Vuelta a casa",
+    "last": "última conexión {time}",
+    "early": "sin conexión después de las {time}",
+    "walk": "a pie, {time}",
+    "hint": "Última conexión en transporte público antes de las {time}, según el horario."
+  },
+  "vote": {
+    "title": "¿Dónde quedamos?",
+    "intro": "Elige todos los lugares que te vengan bien. Luego devuelve tu voto al grupo.",
+    "broken": "Este enlace de votación está dañado. Pídelo otra vez o empieza de nuevo.",
+    "new": "Buscar lugares",
+    "places": "Lugares",
+    "progress": "{voted} de {all} han votado",
+    "like": "Me gusta {place}",
+    "yes": "Sí",
+    "times": "Tiempos de viaje",
+    "liked": "Les gusta a {names}",
+    "none": "Aún no hay votos",
+    "whoFirst": "Primero elige quién eres.",
+    "hasVoted": "ha votado",
+    "leading": "Va ganando",
+    "decided": "Todos han votado",
+    "tie": "Empate a votos; decide el trayecto más largo más corto.",
+    "send": "Enviar mi voto",
+    "invite": "Invitar al grupo",
+    "hint": "Cada enlace lleva todos los votos conocidos hasta ahora. El orden no importa.",
+    "shareHint": "Envíalo a tu grupo. Quien lo abra verá los votos y podrá añadir el suyo.",
+    "message": "¿Dónde quedamos? Vota los lugares que te gusten:",
+    "messageVoted": "Mi voto: {places}. Ahora tú:",
+    "start": "Votar juntos",
+    "startStarred": "Votar {count} lugares",
+    "startHint": "El grupo vota los lugares marcados o los cuatro mejores",
+    "star": "Preseleccionar",
+    "starred": "preseleccionado",
+    "max": "Se pueden votar {max} lugares como máximo"
   }
 }

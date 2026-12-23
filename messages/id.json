@@ -186,7 +186,8 @@
       "busy": "Terlalu banyak pencarian dalam waktu singkat. Tunggu satu menit.",
       "internal": "Terjadi kesalahan. Silakan coba lagi.",
       "network": "Tidak dapat menghubungi server. Periksa koneksimu."
-    }
+    },
+    "preview": "Sekilas dulu. Jam buka dan waktu tempuh persis sedang diambil…"
   },
   "trip": {
     "leave": "Berangkat",
@@ -282,5 +283,42 @@
     "privacy": "Tanpa akun, tanpa pelacakan, tanpa basis data: pencarianmu hanya ada di tautannya.",
     "data": "Data",
     "source": "Kode sumber"
+  },
+  "home": {
+    "title": "Pulang ke rumah",
+    "last": "angkutan terakhir {time}",
+    "early": "tidak ada angkutan setelah {time}",
+    "walk": "jalan kaki, {time}",
+    "hint": "Angkutan umum terakhir sebelum {time} menurut jadwal."
+  },
+  "vote": {
+    "title": "Kita bertemu di mana?",
+    "intro": "Pilih semua tempat yang cocok untukmu. Lalu kirim suaramu kembali ke grup.",
+    "broken": "Tautan pemungutan suara ini rusak. Minta lagi atau mulai dari awal.",
+    "new": "Cari tempat",
+    "places": "Tempat",
+    "progress": "{voted} dari {all} sudah memilih",
+    "like": "Aku suka {place}",
+    "yes": "Ya",
+    "times": "Waktu tempuh",
+    "liked": "Disukai {names}",
+    "none": "Belum ada suara",
+    "whoFirst": "Pilih dulu siapa kamu.",
+    "hasVoted": "sudah memilih",
+    "leading": "Unggul sementara",
+    "decided": "Semua sudah memilih",
+    "tie": "Suara seri; yang perjalanan terlamanya lebih singkat menang.",
+    "send": "Kirim suaraku",
+    "invite": "Undang grup",
+    "hint": "Setiap tautan membawa semua suara sejauh ini. Urutan tidak penting.",
+    "shareHint": "Kirim ini ke grupmu. Siapa pun yang membukanya melihat suara sejauh ini dan bisa menambahkan suaranya.",
+    "message": "Kita bertemu di mana? Pilih tempat yang kamu suka:",
+    "messageVoted": "Pilihanku: {places}. Giliranmu:",
+    "start": "Pilih bersama",
+    "startStarred": "Pilih dari {count} tempat",
+    "startHint": "Grup memilih dari tempat berbintang atau empat yang terbaik",
+    "star": "Masukkan daftar",
+    "starred": "ada di daftar",
+    "max": "Paling banyak {max} tempat bisa dipilih"
   }
 }
