@@ -177,7 +177,7 @@ html:has(.mf-app) { scroll-padding-bottom: 80px; }
 .mf-place:focus-visible { outline-offset: -3px; }
 .mf-detail { padding: 13.75px 11px 16.5px; background: var(--bg-1); }
 .mf-detail > * + * { margin-top: 13.75px; }
-@media (max-width: 420px) { .mf-board .c-rank { width: 30px; } .mf-board .c-time { width: 78px; } .mf-board .c-fair { width: 94px; } }
+@media (max-width: 420px) { .mf-board .c-rank { width: 30px; } .mf-board .c-time { width: 76px; } .mf-board .c-fair { width: 104px; } .mf-board .c-fair .tb-tag { padding-inline: 4px; } }
 
 /* arrival lines: every trip ends at the same moment, on the end side. Where a bar starts is when to leave. */
 .mf-trips { list-style: none; margin: 0; padding: 0; }
