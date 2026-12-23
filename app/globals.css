@@ -188,8 +188,11 @@ html:has(.mf-app) { scroll-padding-bottom: 80px; }
 .mf-trip-top .leave { white-space: nowrap; }
 .mf-trip-top .leave b { color: var(--fg); }
 .mf-trip-top .dur { min-width: 7ch; text-align: end; white-space: nowrap; }
-.mf-trips .legs { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 6px; margin-top: 5px; font-size: var(--fs-xs); color: var(--fg-2); min-height: 18px; }
-.mf-trips .legs a { margin-inline-start: auto; white-space: nowrap; min-height: 24px; display: inline-flex; align-items: center; }
+.mf-trips .legs { display: flex; justify-content: space-between; align-items: flex-end; gap: 11px; margin-top: 4px; font-size: var(--fs-xs); color: var(--fg-2); line-height: 20px; }
+.mf-trips .legs p { min-width: 0; }
+.mf-trips .legs .mf-icon { vertical-align: -3px; }
+.mf-trips .legs a { flex: none; white-space: nowrap; min-height: 24px; display: inline-flex; align-items: center; }
+.mf-nowrap { white-space: nowrap; }
 .mf-meter { display: block; height: 11px; margin-top: 5px; background: repeating-linear-gradient(var(--to-start), var(--bg-3) 0 6px, transparent 6px 8px); }
 .mf-meter > i { display: block; height: 100%; margin-inline-start: auto; transition: width .6s var(--ease);
   -webkit-mask: repeating-linear-gradient(var(--to-start), #000 0 6px, transparent 6px 8px); mask: repeating-linear-gradient(var(--to-start), #000 0 6px, transparent 6px 8px); }

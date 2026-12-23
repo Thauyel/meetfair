@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { buildOverpassQuery, photonTags, type OverpassElement, type VenueQuery } from "../engine/candidates";
+import type { Bbox } from "../engine/grid";
 import { compactStops, type TransitStop } from "../engine/zones";
 import { decodeLine, encodeLine } from "../polyline";
 import type { RoutedMode } from "../search";
@@ -150,7 +151,15 @@ function legMode(mode: string): RouteLeg["mode"] {
 // The router names the two ends of a trip START and END.
 const stopName = (n: string | null | undefined) => (!n || n === "START" || n === "END" ? "" : n);
 
+/** Some networks append the town to every stop. When all of a trip's stops share it, it says nothing. */
+export function withoutTown(names: string[]): (name: string) => string {
+  const town = /\s*\([^()]+\)$/;
+  const [first, ...rest] = names.filter(Boolean).map((n) => town.exec(n)?.[0]);
+  return first && rest.length && rest.every((t) => t === first) ? (n) => n.replace(town, "") : (n) => n;
+}
+
 function toRoute(it: z.infer<typeof itinerarySchema>): Route {
+  const short = withoutTown(it.legs.flatMap((l) => [stopName(l.from.name), stopName(l.to.name)]));
   return {
     seconds: it.duration,
     start: it.startTime,
@@ -162,8 +171,8 @@ function toRoute(it: z.infer<typeof itinerarySchema>): Route {
         seconds: l.duration,
         metres: l.distance != null ? Math.round(l.distance) : null,
         line: !g ? "" : (g.precision ?? 6) === 6 ? g.points : encodeLine(decodeLine(g.points, g.precision ?? 6)),
-        from: stopName(l.from.name),
-        to: stopName(l.to.name),
+        from: short(stopName(l.from.name)),
+        to: short(stopName(l.to.name)),
         start: l.startTime,
         end: l.endTime,
         route: l.displayName || l.routeShortName || null,
@@ -208,14 +217,14 @@ const overpassSchema = z.object({
   ),
 });
 
-async function overpassVenues(q: VenueQuery): Promise<OverpassElement[]> {
+async function overpassVenues(q: VenueQuery, seconds: number): Promise<OverpassElement[]> {
   const ask = (url: string) => async (signal: AbortSignal) => {
     const d = await fetchJson(url, overpassSchema, {
       provider: url,
       gapMs: 500,
       method: "POST",
-      body: new URLSearchParams({ data: buildOverpassQuery(q, OVERPASS_BUDGET_S) }),
-      timeoutMs: OVERPASS_BUDGET_S * 1000,
+      body: new URLSearchParams({ data: buildOverpassQuery(q, seconds) }),
+      timeoutMs: seconds * 1000,
       signal,
     });
     return d.elements;
@@ -234,9 +243,15 @@ const photonSchema = z.object({
 
 const OSM_TYPE: Record<string, string> = { N: "node", W: "way", R: "relation" };
 
-/** Fast but shallow: names and category only, no detail tags (hours, wheelchair...). Max 50 results. */
+/** Fast but shallow: names and category only, no detail tags (hours, wheelchair...). Max 50 results per box. */
 async function photonVenues(q: VenueQuery): Promise<OverpassElement[]> {
-  const [w, s, e, n] = q.bbox;
+  const found = await Promise.allSettled(q.boxes.map((b) => photonBox(q, b)));
+  const ok = found.flatMap((f) => (f.status === "fulfilled" ? [f.value] : []));
+  if (ok.length === 0) throw new ProviderError("photon", "no answer");
+  return ok.flat();
+}
+
+async function photonBox(q: VenueQuery, [w, s, e, n]: Bbox): Promise<OverpassElement[]> {
   const u = new URL(q.text ? `${PHOTON}/api` : `${PHOTON}/reverse`);
   if (q.text) {
     u.searchParams.set("q", q.text);
@@ -260,11 +275,18 @@ async function photonVenues(q: VenueQuery): Promise<OverpassElement[]> {
   }));
 }
 
+/** After a failure, give Overpass less time for a while: a widening search asks several times, and people are waiting. */
+let shakyUntil = 0;
+const SHAKY_MS = 2 * 60_000;
+
 /** Overpass (rich tags) first; Photon if Overpass is slow or down. `limited` = no detail tags. */
 export async function fetchVenues(q: VenueQuery): Promise<{ elements: OverpassElement[]; limited: boolean }> {
   try {
-    return { elements: await overpassVenues(q), limited: false };
+    const elements = await overpassVenues(q, Date.now() < shakyUntil ? 3 : OVERPASS_BUDGET_S);
+    shakyUntil = 0;
+    return { elements, limited: false };
   } catch {
+    shakyUntil = Date.now() + SHAKY_MS;
     return { elements: await photonVenues(q), limited: true };
   }
 }

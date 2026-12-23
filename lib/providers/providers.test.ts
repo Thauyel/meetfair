@@ -3,6 +3,7 @@ import { allow } from "../limit";
 import { decodeLine, encodeLine } from "../polyline";
 import { expandLink, isShortLink } from "./expand";
 import { hedge } from "./http";
+import { withoutTown } from "./routing";
 
 const later = <T,>(ms: number, v: T) => () => new Promise<T>((r) => setTimeout(() => r(v), ms));
 const fails = async () => { throw new Error("down"); };
@@ -50,6 +51,11 @@ describe("expandLink", () => {
     const f = hops({ "https://maps.app.goo.gl/a": "https://maps.app.goo.gl/a" });
     expect(await expandLink("https://maps.app.goo.gl/a", f)).toBeNull();
   });
+});
+
+it("drops the town from stop names only when every stop has the same one", () => {
+  expect(["S+U Zoo (Berlin)", "", "U Nord (Berlin)"].map(withoutTown(["S+U Zoo (Berlin)", "", "U Nord (Berlin)"]))).toEqual(["S+U Zoo", "", "U Nord"]);
+  expect(withoutTown(["Bahnhof (Nord)", "Bahnhof (Süd)"])("Bahnhof (Nord)")).toBe("Bahnhof (Nord)");
 });
 
 describe("polyline", () => {

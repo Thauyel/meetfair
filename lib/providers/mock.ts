@@ -32,7 +32,7 @@ export const mockProviders: Providers = {
     return mockStops(origin);
   },
   async venues(q) {
-    const [w, s, e, n] = q.bbox;
+    const [w, s, e, n] = q.boxes[0];
     const out: OverpassElement[] = [];
     let id = 1;
     for (let i = 1; i < 6; i++) {

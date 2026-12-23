@@ -12,7 +12,10 @@ import { Icon } from "./icon";
 
 export type Trip = { index: number; name: string; mode: Mode; from: LatLon | null; seconds: number; estimated: boolean; route?: Route | null; loading?: boolean };
 
-/** A transit trip has a real departure; anything else leaves its travel time before the meeting. */
+/** Time on the way, without waiting at the place. */
+export const travelSeconds = (trip: Trip): number => trip.route?.seconds ?? trip.seconds;
+
+/** From leaving to the meeting. A timetable can mean arriving a little early, so this can be more than the travel time. */
 export const tripSeconds = (trip: Trip, at: Date): number =>
   trip.route ? (trip.route.start ? Math.max(60, (at.getTime() - Date.parse(trip.route.start)) / 1000) : trip.route.seconds) : trip.seconds;
 
@@ -20,7 +23,7 @@ function Leg({ leg }: { leg: RouteLeg }) {
   const t = useTranslations();
   const locale = useLocale();
   if (leg.mode === "walk" || leg.mode === "bike" || leg.mode === "car") {
-    return <span className="tb-row" style={{ gap: 4 }}><Icon name={leg.mode} /><span className="mf-sr">{t(`mode.${leg.mode}`)}</span> {formatMinutes(leg.seconds, locale)}</span>;
+    return <span className="mf-nowrap"><Icon name={leg.mode} /><span className="mf-sr">{t(`mode.${leg.mode}`)}</span> {formatMinutes(leg.seconds, locale)}</span>;
   }
   return (
     <span title={leg.headsign ? `→ ${leg.headsign}` : undefined}>
@@ -56,22 +59,24 @@ export function Trips({ trips, at, timeZone, to, mapApp, me }: Props) {
                 <PersonNumber index={trip.index} small />
                 <span className="who tb-ellipsis">{trip.name}</span>
                 <span className="leave tb-num"><b>{formatTime(leavesAt(at, seconds), locale, timeZone)}</b></span>
-                <span className="dur tb-num tb-muted">{guess ? "~" : ""}{formatMinutes(seconds, locale)}</span>
+                <span className="dur tb-num tb-muted">{guess ? "~" : ""}{formatMinutes(travelSeconds(trip), locale)}</span>
               </div>
               <TripMeter index={trip.index} share={seconds / longest} />
               <div className="legs">
-                {trip.route && !single ? (
-                  trip.route.legs.filter((l) => l.mode !== "walk" || l.seconds >= 60).map((l, i) => (
-                    <span key={i} className="tb-row" style={{ gap: 6 }}>{i > 0 && <span aria-hidden="true">›</span>}<Leg leg={l} /></span>
-                  ))
-                ) : (
-                  <span className="tb-row" style={{ gap: 5 }}>
-                    <Icon name={single?.mode === "walk" ? "walk" : trip.mode} /> {t(`mode.${single?.mode === "walk" ? "walk" : trip.mode}`)}
-                    {single?.metres ? ` · ${formatDistance(single.metres, locale)}` : ""}
-                    {trip.loading ? <span className="tb-dot accent live" role="img" aria-label={t("trip.loading")} /> : null}
-                    {guess ? ` · ${t("trip.estimate")}` : ""}
-                  </span>
-                )}
+                <p>
+                  {trip.route && !single ? (
+                    trip.route.legs.filter((l) => l.mode !== "walk" || l.seconds >= 60).map((l, i) => (
+                      <span key={i}>{i > 0 && <span aria-hidden="true"> › </span>}<Leg leg={l} /></span>
+                    ))
+                  ) : (
+                    <>
+                      <Icon name={single?.mode === "walk" ? "walk" : trip.mode} /> {t(`mode.${single?.mode === "walk" ? "walk" : trip.mode}`)}
+                      {single?.metres ? ` · ${formatDistance(single.metres, locale)}` : ""}
+                      {guess ? ` · ${t("trip.estimate")}` : ""}
+                      {trip.loading ? <> <span className="tb-dot accent live" role="img" aria-label={t("trip.loading")} /></> : null}
+                    </>
+                  )}
+                </p>
                 {links && <a href={links[mapApp] ?? links.google} target="_blank" rel="noopener noreferrer" aria-label={t("trip.directionsFor", { name: trip.name })}>{t("trip.directions")} ↗</a>}
               </div>
             </li>

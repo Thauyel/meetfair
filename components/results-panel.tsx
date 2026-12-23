@@ -10,7 +10,7 @@ import { MAX_SPREAD_KM, SORTS, type Route, type ScoredVenue, type SearchStage, t
 import { formatMinutes, RESULTS_SHOWN, venueName } from "@/lib/ui";
 import { addressOf, cuisinesOf, factsOf, menuOf, osmLink, phoneOf, websiteOf } from "@/lib/venue";
 import { Notice } from "./bits";
-import { MapAppPicker, Trips, tripSeconds, type Trip } from "./trips";
+import { MapAppPicker, Trips, travelSeconds, type Trip } from "./trips";
 import type { SearchDone, SearchView } from "./use-search";
 
 const STAGES: SearchStage[] = ["areas", "zone", "venues", "times"];
@@ -73,7 +73,7 @@ export function ResultsPanel(p: Props) {
     <>
       <div className="mf-bar">
         <button type="button" className="tb-btn sm" onClick={p.onEdit}><span className="mf-arrow" aria-hidden="true">←</span> {status === "running" ? t("search.cancel") : t("search.edit")}</button>
-        <span className="tb-ellipsis">{t("people.count", { count: p.searched.people.length })} · {what} · {when}</span>
+        <span className="tb-ellipsis">{t("people.count", { count: p.searched.people.length })} · {when} · {what}</span>
         {status === "done" && <button type="button" className="tb-btn sm" onClick={p.onShare}>{t("share.button")}</button>}
       </div>
 
@@ -257,7 +257,7 @@ function Detail({ venue, at, result, searched, names, routes, onPlan }: Pick<Row
   const facts = factsOf(venue.tags), cuisines = cuisinesOf(venue.tags);
   const address = addressOf(venue.tags), phone = phoneOf(venue.tags), web = websiteOf(venue.tags), menu = menuOf(venue.tags), osm = osmLink(venue.id);
   // Once the real routes are in, talk about those.
-  const real = trips.map((x) => tripSeconds(x, at));
+  const real = trips.map(travelSeconds);
   const least = Math.min(...real), most = Math.max(...real), equal = most - least < GRACE_S;
 
   return (

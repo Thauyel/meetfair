@@ -1,6 +1,6 @@
 import { estimateSeconds, haversine } from "../geo";
 import { CATEGORIES, type Area, type Category, type Filter, type LatLon, type Person, type Venue } from "../types";
-import { areaBbox, insideTest, type Bbox } from "./grid";
+import { areaBbox, insideTest, makeGrid, metresPerDegLon, M_PER_DEG_LAT, rasterize, type Bbox } from "./grid";
 import { transitSeconds } from "./transit";
 import { BUDGETS_MIN, type TransitStop } from "./zones";
 
@@ -41,21 +41,23 @@ export function cleanText(text: string): string {
   return text.normalize("NFC").replace(/[^\p{L}\p{M}\p{N}\s'-]/gu, "").replace(/\s+/g, " ").trim().slice(0, 40);
 }
 
-export const MAX_VENUES = 300;
+/** Overpass cuts off here, in no useful order: see bestBoxes for how the good ones get in. */
+export const MAX_VENUES = 500;
 
-/** What to look for, independent of which provider answers. bbox = [west, south, east, north]. */
+/** What to look for, independent of which provider answers. */
 export type VenueQuery = {
-  bbox: Bbox;
+  /** Where to look, best first. */
+  boxes: Bbox[];
   categories: Category[];
   text: string;
   filters: Filter[];
 };
 
-export function venueQuery(zone: Area, categories: Category[], text: string, filters: Filter[]): VenueQuery {
-  const r = (v: number) => Math.round(v * 1e4) / 1e4;
-  const [w, s, e, n] = areaBbox(zone);
+export function venueQuery(boxes: Bbox[], categories: Category[], text: string, filters: Filter[]): VenueQuery {
+  // Snapped outwards to a ~200 m grid, so similar searches share a cache entry.
+  const down = (v: number) => Math.floor(v * 500) / 500, up = (v: number) => Math.ceil(v * 500) / 500;
   return {
-    bbox: [r(w), r(s), r(e), r(n)],
+    boxes: boxes.map(([w, s, e, n]) => [down(w), down(s), up(e), up(n)]),
     categories: [...categories].sort(),
     text: cleanText(text),
     // "open" is worked out here, not by the server: leave it out so both searches share a cache entry.
@@ -66,8 +68,7 @@ export function venueQuery(zone: Area, categories: Category[], text: string, fil
 const orAny = (categories: Category[]) => (categories.length ? categories : ANY_PLACE);
 
 export function buildOverpassQuery(q: VenueQuery, timeoutS = 25): string {
-  const [w, s, e, n] = q.bbox;
-  const box = `(${s},${w},${n},${e})`;
+  const boxes = q.boxes.map(([w, s, e, n]) => `(${s},${w},${n},${e})`);
   const tagFilters = q.filters.map((f) => TAG_FILTERS[f] ?? "").join("");
   const textFilters = q.text ? [`["name"~"${q.text}",i]`, `["cuisine"~"${q.text.replace(/\s/g, "_")}",i]`] : [""];
   const lines: string[] = [];
@@ -75,7 +76,7 @@ export function buildOverpassQuery(q: VenueQuery, timeoutS = 25): string {
     const named = NAMELESS.includes(c) ? "" : '["name"]';
     for (const [k, vs] of CATEGORY_TAGS[c]) {
       const sel = vs.length === 1 ? `["${k}"="${vs[0]}"]` : `["${k}"~"^(${vs.join("|")})$"]`;
-      for (const tf of textFilters) lines.push(`nwr${sel}${tf}${tagFilters}${named}${box};`);
+      for (const tf of textFilters) for (const box of boxes) lines.push(`nwr${sel}${tf}${tagFilters}${named}${box};`);
     }
   }
   return `[out:json][timeout:${timeoutS}];(${lines.join("")});out center tags ${MAX_VENUES};`;
@@ -132,11 +133,10 @@ export function venuesInZone(venues: Venue[], zone: Area): Venue[] {
 }
 
 /**
- * Good guesses at everyone's travel time, without asking a router: transit from the reachable stops; other modes
+ * Good guesses at everyone's travel time to many points, without asking a router: transit from the reachable stops; other modes
  * from the straight line, corrected by the ring of the real travel-time area the venue falls in.
  */
-export function approximateTimes(venues: Venue[], people: Person[], areasByBudget: (Area | null)[][], stops: (TransitStop[] | null)[]): number[][] {
-  const points = venues.map((v) => v.point);
+export function approximateTimes(points: LatLon[], people: Person[], areasByBudget: (Area | null)[][], stops: (TransitStop[] | null)[]): number[][] {
   return people.map((p, i) => {
     const known = stops[i];
     if (p.mode === "transit" && known) return transitSeconds(p.point, known, points);
@@ -160,4 +160,50 @@ export function shortlist(venues: Venue[], approx: number[][], k: number): Venue
     .sort((a, b) => a.worst - b.worst || a.sum - b.sum)
     .slice(0, k)
     .map((s) => s.v);
+}
+
+/** About as much ground as a city centre: enough to choose from, small enough that Overpass can list it. */
+const CORE_KM2 = 5;
+const MAX_BOXES = 4;
+
+/**
+ * The best parts of a zone, as boxes. A zone can hold thousands of places, of which the server returns a few hundred
+ * in no particular order. So look first where the longest trip is shortest: take the cells within a minute of the
+ * best one, then two, then three... until there is enough ground. null = the zone is small enough to take whole.
+ */
+export function bestBoxes(zone: Area, timesAt: (points: LatLon[]) => number[][]): Bbox[] | null {
+  const g = makeGrid(areaBbox(zone), 40, 150);
+  const mask = rasterize(zone, g);
+  const cells: number[] = [];
+  mask.forEach((on, i) => on && cells.push(i));
+  const cellKm2 = (g.dLat * M_PER_DEG_LAT * g.dLon * metresPerDegLon(g.south)) / 1e6;
+  if (cells.length * cellKm2 <= CORE_KM2 * 1.5) return null;
+
+  const times = timesAt(cells.map((i) => ({ lat: g.south + (Math.floor(i / g.cols) + 0.5) * g.dLat, lon: g.west + ((i % g.cols) + 0.5) * g.dLon })));
+  const longest = new Map(cells.map((i, k) => [i, Math.max(...times.map((row) => row[k]))]));
+  const order = [...cells].sort((a, b) => (longest.get(a) as number) - (longest.get(b) as number));
+  const best = longest.get(order[0]) as number;
+  let limit = best;
+  let chosen: number[];
+  do {
+    limit += 60;
+    chosen = order.filter((i) => (longest.get(i) as number) <= limit);
+  } while (chosen.length * cellKm2 < CORE_KM2 && chosen.length < cells.length);
+
+  // Neighbouring cells become one box; `order` makes the box around the best cell come first.
+  const left = new Set(chosen);
+  const boxes: Bbox[] = [];
+  for (const seed of order) {
+    if (!left.delete(seed)) continue;
+    if (boxes.length === MAX_BOXES) break;
+    const queue = [seed];
+    let [c0, r0, c1, r1] = [g.cols, g.rows, 0, 0];
+    for (let i = queue.pop(); i !== undefined; i = queue.pop()) {
+      const c = i % g.cols, r = Math.floor(i / g.cols);
+      [c0, r0, c1, r1] = [Math.min(c0, c), Math.min(r0, r), Math.max(c1, c), Math.max(r1, r)];
+      for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) if (left.delete((r + dr) * g.cols + c + dc)) queue.push((r + dr) * g.cols + c + dc);
+    }
+    boxes.push([g.west + c0 * g.dLon, g.south + r0 * g.dLat, g.west + (c1 + 1) * g.dLon, g.south + (r1 + 1) * g.dLat]);
+  }
+  return boxes;
 }

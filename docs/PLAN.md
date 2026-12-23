@@ -1,5 +1,7 @@
 # meetfair 2 — development plan
 
+**Status: built.** Sections 1 to 3 describe the starting point and the scope; section 7 records what the reviews changed.
+
 Written 23 December 2026, after reading the whole codebase, running the app on desktop and mobile, and testing the real data services.
 
 ## 1. Where the app stands
@@ -57,6 +59,7 @@ Fairness is shown as one picture, used everywhere: every person's trip is a bar 
 - **A3 One walking model.** Areas and times both include the street detour.
 - **A4 Fair centre for far-apart groups.** Search where the *longest estimated trip* is shortest, given each person's way of travelling. Widen when it is empty.
 - **A5 Trip limits.** "I can travel 30 minutes at most", per person. Limits shape the zone and drop venues that break them.
+- **A8 Best part first.** A dense zone holds thousands of places and Overpass lists a few hundred in no useful order, so ask first where the longest trip is shortest. *(Added during the live tests: two runs of the same search disagreed by three minutes.)*
 - **A6 Fairness score**, 0–100, from how evenly the travel time is spread; explained in words, never a bare number.
 - **A7 Up to eight people.**
 

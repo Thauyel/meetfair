@@ -2,6 +2,7 @@ import tzLookup from "@photostructure/tz-lookup";
 import { simplify } from "@turf/simplify";
 import {
   approximateTimes,
+  bestBoxes,
   parseOverpass,
   shortlist,
   venueQuery,
@@ -9,7 +10,7 @@ import {
   type OverpassElement,
   type VenueQuery,
 } from "./engine/candidates";
-import { areaBbox } from "./engine/grid";
+import { areaBbox, type Bbox } from "./engine/grid";
 import { rankVenues, scoreTimes } from "./engine/rank";
 import { openInfo } from "./engine/score";
 import { transitSeconds } from "./engine/transit";
@@ -131,7 +132,8 @@ export async function* runSearch(req: SearchRequest, providers: Providers, opts:
   let budgetMin: number = MAX_BUDGET;
   for (const [k, step] of steps.entries()) {
     if (signal?.aborted) return;
-    if (k > 0 && (venues.length >= MIN_VENUES || Date.now() - started > softLimitMs)) break;
+    const enough = () => venues.length >= MIN_VENUES || Date.now() - started > softLimitMs;
+    if (k > 0 && enough()) break;
     const zone = step.zone();
     if (!zone) continue;
     try {
@@ -145,10 +147,17 @@ export async function* runSearch(req: SearchRequest, providers: Providers, opts:
         estimatedPeople: [...estimatedPeople],
       };
       if (k === 0) yield { type: "stage", stage: "venues" };
-      const res = await providers.venues(venueQuery(zone, req.categories, req.text, req.filters));
-      limited = res.limited;
-      venues = venuesInZone(parseOverpass(res.elements), zone);
-      budgetMin = step.budgetMin;
+      const look = async (boxes: Bbox[]) => {
+        const res = await providers.venues(venueQuery(boxes, req.categories, req.text, req.filters));
+        limited = res.limited;
+        venues = venuesInZone(parseOverpass(res.elements), zone);
+        budgetMin = step.budgetMin;
+      };
+      // The best part of the zone first; all of it if that is not enough.
+      const core = bestBoxes(zone, (points) => approximateTimes(points, people, areasByBudget, stops));
+      if (core) await look(core);
+      if (signal?.aborted) return;
+      if (!core || !enough()) await look([areaBbox(zone)]);
     } catch {
       if (venues.length > 0) break; // the wider step failed: answer with the narrower one
       yield { type: "error", code: "providers_down" };
@@ -171,7 +180,7 @@ export async function* runSearch(req: SearchRequest, providers: Providers, opts:
 
   // 4. Exact times: one matrix call per routed mode, transit from the stops we already have.
   yield { type: "stage", stage: "times" };
-  const approx = approximateTimes(allowed, people, areasByBudget, stops);
+  const approx = approximateTimes(allowed.map((v) => v.point), people, areasByBudget, stops);
   // Places closed on arrival only fill the list when there is nothing better.
   const usable = allowed.filter((v) => info.get(v.id)?.open !== "closed");
   const index = new Map(allowed.map((v, i) => [v.id, i]));

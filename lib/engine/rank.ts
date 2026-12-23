@@ -18,7 +18,7 @@ export function fairness(times: number[]): number {
 
 export type FairnessLevel = "great" | "good" | "uneven" | "lopsided";
 export const fairnessLevel = (score: number): FairnessLevel =>
-  score >= 85 ? "great" : score >= 65 ? "good" : score >= 40 ? "uneven" : "lopsided";
+  score >= 90 ? "great" : score >= 70 ? "good" : score >= 45 ? "uneven" : "lopsided";
 
 export function scoreTimes(times: number[]): Pick<ScoredVenue, "max" | "spread" | "total" | "fairness"> {
   const max = Math.max(...times);

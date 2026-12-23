@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { estimateReach, estimateSeconds, haversine } from "../geo";
 import type { Area, LatLon, Mode, ScoredVenue, Venue } from "../types";
-import { approximateTimes, buildOverpassQuery, cleanText, parseOverpass, photonTags, shortlist, venueQuery } from "./candidates";
+import { approximateTimes, bestBoxes, buildOverpassQuery, cleanText, parseOverpass, photonTags, shortlist, venueQuery } from "./candidates";
 import { areaBbox, insideTest, makeGrid, maskArea, rasterize } from "./grid";
 import { fairness, fairnessLevel, rankVenues, scoreTimes } from "./rank";
 import { openInfo, wallClockDate } from "./score";
@@ -134,14 +134,14 @@ describe("candidates", () => {
   });
 
   it("builds a bbox query with category, text and tag filters", () => {
-    const q = buildOverpassQuery(venueQuery(disc(29, 41, 1), ["cafe", "dessert"], "ice cream", ["wheelchair", "open"]));
+    const q = buildOverpassQuery(venueQuery([areaBbox(disc(29, 41, 1))], ["cafe", "dessert"], "ice cream", ["wheelchair", "open"]));
     expect(q).toContain('["amenity"="cafe"]["name"~"ice cream",i]["wheelchair"~"^(yes|limited)$"]["name"]');
     expect(q).toContain('["shop"~"^(pastry|confectionery|chocolate)$"]["cuisine"~"ice_cream",i]');
-    expect(q).toMatch(/\(40\.99\d+,28\.98\d+,41\.00\d+,29\.01\d+\)/);
+    expect(q).toContain("(40.99,28.988,41.01,29.012)"); // snapped outwards
   });
 
   it("does not demand a name where places rarely have one", () => {
-    const q = buildOverpassQuery(venueQuery(disc(29, 41, 1), ["playground"], "", []));
+    const q = buildOverpassQuery(venueQuery([areaBbox(disc(29, 41, 1))], ["playground"], "", []));
     expect(q).toContain('nwr["leisure"="playground"](');
   });
 
@@ -163,11 +163,31 @@ describe("candidates", () => {
     expect(v[0].tags).toEqual({ phone: "1" });
   });
 
+  it("looks first where the longest trip is shortest", () => {
+    const people = [{ mode: "walk" as const, point: at(41, 29) }, { mode: "walk" as const, point: at(41, 29.1) }];
+    const times = (points: LatLon[]) => people.map((p) => points.map((q) => estimateSeconds(p.point, q, "walk")));
+    const boxes = bestBoxes(disc(29.05, 41, 6), times) as [number, number, number, number][];
+    expect(boxes).toHaveLength(1);
+    const [w, s, e, n] = boxes[0];
+    expect((w + e) / 2).toBeCloseTo(29.05, 1);
+    expect(e - w).toBeLessThan(0.05); // the zone itself is 0.14 wide
+    expect(s < 41 && n > 41).toBe(true);
+    expect(bestBoxes(disc(29.05, 41, 1), times)).toBeNull(); // small: take it whole
+  });
+
+  it("finds separate good spots", () => {
+    // Fast stops at two ends of town: equally good, with slow ground between.
+    const stops = [{ lat: 41, lon: 29, durationMin: 5 }, { lat: 41, lon: 29.15, durationMin: 5 }];
+    const boxes = bestBoxes(disc(29.075, 41, 9), (pts) => [transitSeconds(at(41.2, 29.075), stops, pts)]) as [number, number, number, number][];
+    expect(boxes).toHaveLength(2);
+    expect(boxes.map(([w, , e]) => Math.round(((w + e) / 2) * 100) / 100).sort()).toEqual([29, 29.15]);
+  });
+
   it("shortlist prefers venues close to everyone, whatever order they come in", () => {
     const people = [{ mode: "walk" as const, point: at(41, 29) }, { mode: "walk" as const, point: at(41, 29.02) }];
     const areas = [1, 4].map((km) => people.map((p) => disc(p.point.lon, p.point.lat, km)));
     const vs = [venue("edge", 41, 28.98), venue("middle", 41, 29.01), venue("near", 41, 29.004)];
-    const approx = approximateTimes(vs, people, areas, [null, null]);
+    const approx = approximateTimes(vs.map((v) => v.point), people, areas, [null, null]);
     expect(shortlist(vs, approx, 2).map((v) => v.id)).toEqual(["middle", "near"]);
   });
 });
@@ -199,6 +219,8 @@ describe("score", () => {
     expect(fairness([2700, 180, 2760])).toBeGreaterThan(fairness([2700, 180, 180]));
     expect(fairnessLevel(fairness([1800, 1800]))).toBe("great");
     expect(fairnessLevel(fairness([7200, 0]))).toBe("lopsided");
+    // A real one: 21, 11 and 21 minutes. Fine, but one of them clearly has it easier.
+    expect(fairnessLevel(fairness([1260, 660, 1260]))).toBe("good");
   });
 
   it("ranks by worst trip, by equality, by total", () => {
