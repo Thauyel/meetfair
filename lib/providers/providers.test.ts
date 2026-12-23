@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { allow } from "../limit";
+import { allow, clientKey } from "../limit";
 import { decodeLine, encodeLine } from "../polyline";
 import { expandLink, isShortLink } from "./expand";
 import { fetchJson, hedge } from "./http";
@@ -113,5 +113,12 @@ describe("limit", () => {
     expect([1, 2, 3].map(() => allow("k", 2, t))).toEqual([true, true, false]);
     expect(allow("other", 2, t)).toBe(true);
     expect(allow("k", 2, t + 60_001)).toBe(true);
+  });
+  it("trusts only the address the platform sets", () => {
+    const request = new Request("https://x.test", { headers: { "x-forwarded-for": "1.1.1.1, 2.2.2.2", "cf-connecting-ip": "2.2.2.2" } });
+    expect(clientKey(request, "og")).toBe("og:2.2.2.2");
+    vi.stubEnv("VERCEL", "1");
+    expect(clientKey(request, "og")).toBe("og:1.1.1.1");
+    vi.unstubAllEnvs();
   });
 });

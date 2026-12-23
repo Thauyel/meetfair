@@ -2,6 +2,9 @@ import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
 
 const isDev = process.env.NODE_ENV === "development";
+// Set while OpenNext builds for Cloudflare. It cannot resume partly prerendered pages yet, so there they are rendered whole:
+// https://github.com/opennextjs/opennextjs-cloudflare/pull/1318
+const openNext = !!process.env.NEXT_PRIVATE_STANDALONE;
 const TILES = "https://tiles.openfreemap.org";
 
 // Pages are prerendered, so there is no per-request nonce for Next's inline scripts. What the policy does guarantee:
@@ -23,11 +26,11 @@ const csp = [
 ].join("; ");
 
 const nextConfig: NextConfig = {
-  cacheComponents: true,
-  partialPrefetching: true,
+  cacheComponents: !openNext,
+  partialPrefetching: !openNext,
   poweredByHeader: false,
-  experimental: { globalNotFound: true },
-  outputFileTracingIncludes: { "/api/og": ["./assets/departure-mono.otf"], "/[locale]/opengraph-image": ["./assets/departure-mono.otf"] },
+  experimental: { globalNotFound: true, ...(openNext && { useCache: true }) },
+  turbopack: { rules: { "*.otf": { type: "bytes" } } },
   async headers() {
     return [
       {

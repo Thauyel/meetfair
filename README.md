@@ -92,6 +92,22 @@ The project deploys to Vercel as is: every push to `main` deploys production thr
 - Vercel Firewall rate-limits `/api/search` to 10 requests per minute per IP. The Hobby plan allows only one such rule; the other routes are CDN-cached and have a best-effort limit per server instance (`lib/limit.ts`).
 - Before promoting the app widely, tell the Transitous team about it (Matrix channel), as their API policy asks.
 
+### Cloudflare Workers
+
+The app also runs on Cloudflare Workers through [OpenNext](https://opennext.js.org/cloudflare), configured in `wrangler.jsonc` and `open-next.config.ts`. Cloudflare Pages only takes static Next.js exports, so it cannot run the API routes.
+
+```bash
+npm run cf:preview  # build and run in the Workers runtime
+npm run cf:deploy   # deploy what cf:build produced
+```
+
+In Workers Builds, set the build command to `npm run cf:build`, the deploy command to `npm run cf:deploy`, and the build variable `SWC_NATIVE_BINDING_CACHE_SKIP_SECURITY_CHECK=1` (the build machine's folders fail a check in `@swc/core`, which next-intl loads).
+
+- Prerendered pages come from a read-only cache in the static assets. Answers from the routing and venue services are not kept between requests there; add an R2 or KV incremental cache for that.
+- `public/_headers` repeats the headers of `next.config.ts` that matter for static files.
+- There is no firewall rule: `/api/search` relies on the limit per server instance in `lib/limit.ts`.
+- The public Photon server failed every request made from a Worker (December 2026), so address search needs `PHOTON_URL` set to another instance there.
+
 ## Data and fair use
 
 The app relies on volunteer-run public services: OpenStreetMap, Overpass, Photon (komoot), Nominatim, FOSSGIS Valhalla, Transitous and OpenFreeMap. Calls are cached, spaced out and cancelled when nobody is waiting. If traffic grows, point the variables above at self-hosted instances.

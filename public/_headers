@@ -1,0 +1,9 @@
+# Cloudflare serves these files without running the app, so the headers in next.config.ts do not reach them.
+/*
+  X-Content-Type-Options: nosniff
+/_next/static/*
+  Cache-Control: public, max-age=31536000, immutable
+/sw.js
+  Cache-Control: no-cache
+/maplibre-gl-worker.mjs
+  Content-Security-Policy: default-src 'none'; script-src 'self' 'unsafe-eval'; connect-src 'self' https://tiles.openfreemap.org

@@ -1,4 +1,5 @@
-import { providers } from "@/lib/providers";
+import { allow, clientKey, tooMany } from "@/lib/limit";
+import { MOCK, providers } from "@/lib/providers";
 import { maxSpreadKm, searchRequestSchema } from "@/lib/schema";
 import { runSearch } from "@/lib/search";
 import { MAX_SPREAD_KM, type SearchEvent } from "@/lib/types";
@@ -10,6 +11,7 @@ const HARD_LIMIT_MS = 55_000;
 
 /** Streams the search as NDJSON SearchEvents so the UI can show real progress. */
 export async function POST(request: Request) {
+  if (!MOCK && !allow(clientKey(request, "search"), 10)) return tooMany();
   const parsed = searchRequestSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ type: "error", code: "bad_request" }, { status: 400 });
   if (maxSpreadKm(parsed.data.people.map((p) => p.point)) > MAX_SPREAD_KM) {

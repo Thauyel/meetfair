@@ -1,16 +1,14 @@
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
 import { hasLocale } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { ImageResponse } from "next/og";
 import { routing } from "@/i18n/routing";
 import { allow, clientKey, tooMany } from "@/lib/limit";
+import { imageLocale, OG_FONTS } from "@/lib/og";
 import { decodePlan, leavesAt } from "@/lib/plan";
 import { calledName } from "@/lib/share-state";
 import { formatDay, formatTime } from "@/lib/time";
 import { PERSON_COLORS } from "@/lib/ui";
 
-const font = readFile(join(process.cwd(), "assets/departure-mono.otf"));
 const INK = { bg: "#eeeeee", slab: "#cccccc", fg: "#222222", dim: "#63634f", empty: "#dedede", amber: "#ffa133" };
 const CELLS = 44;
 
@@ -21,7 +19,7 @@ export async function GET(request: Request) {
   const plan = decodePlan(query);
   if (!plan) return Response.json({ error: "bad_request" }, { status: 400 });
   const l = query.get("l");
-  const locale = hasLocale(routing.locales, l) ? l : routing.defaultLocale;
+  const locale = imageLocale(hasLocale(routing.locales, l) ? l : routing.defaultLocale);
   const t = await getTranslations({ locale, namespace: "plan" });
   const longest = Math.max(...plan.people.map((p) => p.seconds));
   const name = plan.name.length > 44 ? `${plan.name.slice(0, 43)}…` : plan.name;
@@ -63,7 +61,7 @@ export async function GET(request: Request) {
     {
       width: 1200,
       height: 630,
-      fonts: [{ name: "Departure Mono", data: await font, weight: 400, style: "normal" }],
+      fonts: OG_FONTS,
       headers: { "Cache-Control": "public, max-age=3600, s-maxage=604800" },
     },
   );

@@ -18,7 +18,8 @@ export async function GET(request: Request) {
     const places = process.env.MOCK_PROVIDERS === "1" ? mockPlaces(q) : await photonSearch(q, lang, bias);
     // Same query, same answer for a day: let the CDN absorb repeats.
     return Response.json(places, { headers: { "Cache-Control": "public, s-maxage=86400, stale-while-revalidate=604800" } });
-  } catch {
+  } catch (e) {
+    console.error("geocode failed", e);
     return Response.json({ error: "geocoder_unavailable" }, { status: 502 });
   }
 }

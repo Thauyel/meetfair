@@ -1,8 +1,7 @@
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
 import { getTranslations } from "next-intl/server";
 import { ImageResponse } from "next/og";
 import { routing } from "@/i18n/routing";
+import { imageLocale, OG_FONTS } from "@/lib/og";
 import { PERSON_COLORS } from "@/lib/ui";
 
 export const size = { width: 1200, height: 630 };
@@ -16,8 +15,7 @@ const CELLS = 60;
 
 export default async function Image({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
-  const t = await getTranslations({ locale, namespace: "header" });
-  const font = await readFile(join(process.cwd(), "assets/departure-mono.otf"));
+  const t = await getTranslations({ locale: imageLocale(locale), namespace: "header" });
   return new ImageResponse(
     (
       <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", background: "#eeeeee", color: "#222222", fontFamily: "Departure Mono", padding: 66 }}>
@@ -34,6 +32,6 @@ export default async function Image({ params }: { params: Promise<{ locale: stri
         </div>
       </div>
     ),
-    { ...size, fonts: [{ name: "Departure Mono", data: font, weight: 400, style: "normal" }] },
+    { ...size, fonts: OG_FONTS },
   );
 }
