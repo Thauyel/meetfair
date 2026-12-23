@@ -5,18 +5,43 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>meetfair · offline</title>
 <style>
-  :root { color-scheme: light dark; }
-  body { margin: 0; min-height: 100dvh; display: grid; place-items: center; font-family: system-ui, sans-serif; text-align: center; padding: 16px; }
-  img { width: 72px; height: 72px; border-radius: 16px; }
-  p { color: GrayText; max-width: 28rem; }
+  :root { color-scheme: light dark; --bg: #eeeeee; --fg: #333333; --dim: #63634f; --amber: #ffa133; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #222222; --fg: #eeeeee; --dim: #a3a389; } }
+  body { margin: 0; min-height: 100dvh; display: grid; place-items: center; background: var(--bg); color: var(--fg); font: 14px/1.6 "Departure Mono", ui-monospace, Menlo, Consolas, monospace; padding: 22px; }
+  main { max-width: 44ch; }
+  h1 { font-size: 22px; font-weight: 400; margin: 0 0 11px; }
+  p { color: var(--dim); margin: 0 0 22px; }
+  button { font: inherit; color: #222222; background: var(--amber); border: 0; padding: 8px 16px; min-height: 40px; cursor: pointer; }
 </style>
 </head>
 <body>
-  <main>
-    <img src="/icon-192.png" alt="">
-    <h1>You're offline</h1>
-    <p>meetfair needs an internet connection to find places and travel times. Reconnect and reload the page.</p>
-    <button onclick="location.reload()">Reload</button>
+  <main id="m">
+    <h1>You are offline</h1>
+    <p>meetfair needs a connection to find places and travel times. Plans you have opened before still work.</p>
+    <button type="button" onclick="location.reload()">Try again</button>
   </main>
+  <script>
+    // This page is served in place of any other, so it picks its own language.
+    const T = {
+      tr: ["Çevrimdışısınız", "meetfair yer ve yolculuk süresi bulmak için bağlantıya ihtiyaç duyar. Daha önce açtığınız planlar yine de çalışır.", "Tekrar deneyin"],
+      es: ["Estás sin conexión", "meetfair necesita conexión para buscar lugares y tiempos de viaje. Los planes que ya abriste siguen funcionando.", "Reintentar"],
+      zh: ["你处于离线状态", "meetfair 需要网络来查找地点和出行时间。你之前打开过的计划仍然可用。", "重试"],
+      hi: ["आप ऑफ़लाइन हैं", "जगहें और यात्रा का समय खोजने के लिए meetfair को इंटरनेट चाहिए। पहले खोली गई योजनाएँ अब भी खुलेंगी।", "फिर कोशिश करें"],
+      ar: ["أنت غير متصل", "يحتاج meetfair إلى اتصال للعثور على الأماكن وأوقات التنقل. الخطط التي فتحتها من قبل ما زالت تعمل.", "حاول مجددًا"],
+      fr: ["Vous êtes hors ligne", "meetfair a besoin d’une connexion pour trouver des lieux et des temps de trajet. Les plans déjà ouverts restent accessibles.", "Réessayer"],
+      pt: ["Você está offline", "O meetfair precisa de conexão para encontrar lugares e tempos de viagem. Os planos que você já abriu continuam funcionando.", "Tentar de novo"],
+      ru: ["Нет подключения", "meetfair нужен интернет, чтобы искать места и время в пути. Уже открытые планы по-прежнему доступны.", "Повторить"],
+      de: ["Du bist offline", "meetfair braucht eine Verbindung, um Orte und Fahrzeiten zu finden. Bereits geöffnete Pläne funktionieren weiterhin.", "Erneut versuchen"],
+      ja: ["オフラインです", "場所と移動時間を調べるには接続が必要です。以前に開いたプランは引き続き見られます。", "再試行"],
+      id: ["Kamu sedang offline", "meetfair butuh koneksi untuk mencari tempat dan waktu tempuh. Rencana yang pernah dibuka tetap bisa dilihat.", "Coba lagi"],
+    };
+    const lang = location.pathname.split("/")[1], text = T[lang];
+    if (text) {
+      document.documentElement.lang = lang;
+      document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+      const [h, p, b] = document.getElementById("m").children;
+      [h.textContent, p.textContent, b.textContent] = text;
+    }
+  </script>
 </body>
 </html>

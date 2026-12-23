@@ -1,36 +1,45 @@
 {
   "meta": {
     "title": "meetfair · a fair place to meet",
-    "description": "Find a café, restaurant or park where nobody in your group travels too long — by car, on foot, by bike or by public transport."
+    "description": "Find a café, restaurant or park where nobody in your group travels too long, by car, on foot, by bike or by public transport."
   },
   "header": {
     "tagline": "A fair place to meet, for everyone",
     "language": "Language",
-    "theme": "Theme",
-    "system": "System",
+    "themeNow": "Theme: {theme}. Change theme",
+    "auto": "Auto",
     "light": "Light",
     "dark": "Dark"
   },
+  "intro": "Add everyone's starting point and how they travel. You get places where nobody travels much longer than the others, and when each person has to leave.",
   "people": {
     "title": "Who's coming?",
+    "count": "{count, plural, one {# person} other {# people}}",
     "person": "Person {n}",
+    "name": "Name of {name}",
     "remove": "Remove {name}",
     "add": "Add person",
-    "max": "Up to {max} people"
+    "max": "Up to {max} people",
+    "save": "Remember {name} on this device",
+    "saved": "{name} is remembered on this device",
+    "savedToast": "{name} is remembered on this device",
+    "forget": "Forget {name}"
   },
   "location": {
-    "placeholder": "Address, place, map link or lat, lon",
+    "placeholder": "Address, place or map link",
     "inputLabel": "Starting point for {name}",
+    "suggestions": "Suggestions",
     "gps": "Use my location",
     "pin": "Pick on the map",
     "pinActive": "Tap the map to place {name}",
-    "cancelPin": "Cancel picking on the map",
+    "cancelPin": "Cancel",
     "locating": "Finding the place…",
     "gpsDenied": "Location permission was denied",
     "gpsFailed": "Couldn't get your location",
     "noResults": "No matches",
-    "linkUnreadable": "Couldn't read that link. Paste coordinates or the full map link (short links don't work).",
-    "pinned": "Dropped pin",
+    "searchFailed": "Address search isn't answering. Try again, or pick on the map.",
+    "pickOne": "Pick a place from the list, so we know where it is.",
+    "linkUnreadable": "Couldn't read that link. Paste coordinates or the full map link.",
     "clear": "Clear"
   },
   "mode": {
@@ -40,15 +49,43 @@
     "bike": "Bike",
     "transit": "Transit"
   },
+  "limit": {
+    "label": "Longest trip for {name}",
+    "none": "No limit",
+    "max": "Max {min} min"
+  },
   "venue": {
     "title": "Where to?",
+    "more": "More…",
     "search": "Or search: sushi, board games…",
     "searchLabel": "Search places by name or cuisine",
-    "filters": "Filters",
+    "filters": "Must have",
     "open": "Open then",
     "wheelchair": "Wheelchair access",
     "outdoor": "Outdoor seating",
-    "vegetarian": "Vegetarian"
+    "vegetarian": "Vegetarian",
+    "vegan": "Vegan",
+    "halal": "Halal",
+    "wifi": "Wi-Fi",
+    "dogs": "Dogs allowed",
+    "website": "Website",
+    "menu": "Menu",
+    "osm": "Details on OpenStreetMap"
+  },
+  "fact": {
+    "wheelchair": "Wheelchair access",
+    "wheelchairLimited": "Partly wheelchair accessible",
+    "wheelchairNo": "Not wheelchair accessible",
+    "outdoor": "Outdoor seating",
+    "wifi": "Wi-Fi",
+    "dogs": "Dogs allowed",
+    "vegetarian": "Vegetarian",
+    "vegan": "Vegan",
+    "halal": "Halal",
+    "glutenFree": "Gluten-free",
+    "takeaway": "Takeaway",
+    "reservation": "Book ahead",
+    "fee": "Entry fee"
   },
   "category": {
     "cafe": "Café",
@@ -59,17 +96,30 @@
     "park": "Park",
     "museum": "Museum",
     "cinema": "Cinema & theatre",
+    "library": "Library & coworking",
+    "shopping": "Shopping",
+    "fun": "Games & fun",
+    "sport": "Sports",
+    "playground": "Playground",
+    "viewpoint": "Viewpoint & beach",
     "other": "Place"
   },
   "time": {
     "title": "When?",
     "now": "Now",
-    "pick": "Pick a time",
-    "label": "Meeting date and time"
+    "tonight": "Tonight 19:00",
+    "tomorrow": "Tomorrow 19:00",
+    "label": "Meeting date and time",
+    "nowHint": "Everyone sets off now.",
+    "arriveHint": "Everyone is there at this time, in the meeting place's time zone."
   },
   "search": {
     "button": "Find a fair place",
     "searching": "Searching…",
+    "cancel": "Stop",
+    "edit": "Edit",
+    "editing": "Changing the search",
+    "back": "Results",
     "needPeople": "Add a starting point for everyone",
     "needWhat": "Pick a category or type what you're looking for",
     "stage": {
@@ -80,41 +130,136 @@
     }
   },
   "results": {
-    "title": "Best places",
+    "title": "Longest trip to the best place",
+    "within": "Nobody travels longer than this, if you meet around {place}.",
+    "withinPlain": "Nobody travels longer than this.",
     "count": "{count, plural, =0 {No places found} one {# place found} other {# places found}}",
-    "sort": {
-      "fair": "Shortest longest trip",
-      "equal": "Most equal",
-      "total": "Least total time"
+    "col": {
+      "rank": "Rank",
+      "place": "Place",
+      "longest": "Longest",
+      "fair": "Fair"
     },
-    "none": "No places found where everyone can meet. Try another category or fewer filters.",
-    "budget": "Everyone can get to these places within about {min} minutes.",
-    "farApart": "You're far apart, so these places are near the middle of the group rather than in a shared travel-time area.",
-    "estimated": "Travel times for {names} are rough estimates because the routing service didn't answer.",
-    "limited": "Place details are limited right now, so some filters couldn't be checked.",
-    "transitNote": "Public transport times use free community data; coverage varies by city.",
-    "longest": "Longest trip: {time}",
-    "fair": "Fair",
+    "sortLabel": "Sort by",
+    "sort": {
+      "fair": "Fairest",
+      "equal": "Most equal",
+      "total": "Least travel"
+    },
+    "sortHint": {
+      "fair": "Shortest longest trip first",
+      "equal": "Smallest difference between trips first",
+      "total": "Least travel time for the group first"
+    },
+    "level": {
+      "great": "Very fair",
+      "good": "Fair",
+      "uneven": "Uneven",
+      "lopsided": "Lopsided"
+    },
+    "score": "Fairness {score} of 100",
+    "pick": "Pick for us",
+    "more": "{count, plural, one {Show # more} other {Show # more}}",
+    "whyEqual": "Everyone travels about {time}.",
+    "whySpread": "Trips take between {least} and {most}.",
+    "overLimit": "Beyond someone's limit",
     "open": "Open",
+    "openUntil": "Open until {time}",
+    "opensAt": "Opens at {time}",
     "closed": "Closed",
-    "hoursUnknown": "Hours unknown",
-    "directions": "Directions",
-    "directionsFor": "Directions for {name}",
-    "unreachable": "No route",
+    "noneTitle": "Nothing found",
+    "none": "No places found where everyone can meet. Try another category or fewer requirements.",
+    "farApart": "You're far apart, so these places are where the longest trip is shortest, not in a shared travel-time area.",
+    "limitsBroken": "No place fits everyone's own travel limit. These come closest.",
+    "estimated": "Travel times for {names} are rough estimates because the routing service didn't answer.",
+    "limited": "Opening hours and details are unavailable right now.",
+    "limitedFilters": "Place details are unavailable right now, so some of your requirements couldn't be checked.",
+    "timeZone": "Times are in the meeting place's time zone ({zone}).",
+    "failed": "That didn't work",
     "retry": "Try again",
+    "startOver": "Start over",
     "error": {
       "bad_request": "Something in the search was invalid. Please check the starting points.",
       "too_far": "People are too far apart (more than {km} km).",
       "providers_down": "The map services are busy right now. Please try again in a minute.",
+      "timeout": "The map services took too long to answer. Trying again often helps.",
+      "busy": "Too many searches in a short time. Please wait a minute.",
       "internal": "Something went wrong. Please try again.",
       "network": "Couldn't reach the server. Check your connection."
     }
   },
+  "trip": {
+    "leave": "Leaves",
+    "arrive": "Everyone there {time}",
+    "estimate": "rough estimate",
+    "loading": "Looking up the route",
+    "directions": "Directions",
+    "directionsFor": "Directions for {name}",
+    "openIn": "Open directions in"
+  },
+  "leg": {
+    "rail": "Train",
+    "metro": "Metro",
+    "tram": "Tram",
+    "bus": "Bus",
+    "ferry": "Ferry",
+    "other": "Ride"
+  },
+  "plan": {
+    "title": "The plan",
+    "make": "Make this the plan",
+    "person": "Person {n}",
+    "who": "Who leaves when",
+    "iAm": "I am",
+    "youLeave": "You leave at",
+    "leaveIn": "in {time}",
+    "leaveNow": "Time to go",
+    "leavesAt": "{name} leaves {time}",
+    "leaves": "leaves",
+    "everyoneThere": "everyone there",
+    "share": "Tell everyone",
+    "shareButton": "Share the plan",
+    "shareHint": "Whoever opens the link sees the place, the time and when to leave.",
+    "note": "Note for everyone",
+    "notePlaceholder": "Note for everyone: table under Ayşe…",
+    "message": "We're meeting at {place}, {day}, {time}.",
+    "copyMessage": "Copy as message",
+    "messageCopied": "Message copied",
+    "calendar": "Add to calendar",
+    "eventTitle": "Meet at {place}",
+    "print": "Print",
+    "elsewhere": "Find another place for the same people",
+    "over": "This meeting is over.",
+    "broken": "This plan link is damaged. Ask for it again, or make a new plan.",
+    "new": "Make a new plan"
+  },
   "share": {
     "button": "Share",
-    "title": "Let's meet here",
+    "copy": "Copy link",
+    "close": "Close",
+    "title": "Share this search",
+    "hint": "The link opens this search with the same people and results.",
+    "hide": "Hide exact starting points",
+    "hideHint": "Rounds them to about 1 km and removes the addresses.",
     "copied": "Link copied",
-    "failed": "Couldn't copy the link"
+    "failed": "Couldn't copy the link",
+    "qr": "Scan to open"
+  },
+  "ask": {
+    "button": "Ask them",
+    "shareTitle": "Ask {name} for their starting point",
+    "shareHint": "They open the link, add their own place and send it back. Open their answer on this device and it joins your search.",
+    "shareText": "Where are you starting from? Add your place so we can find somewhere fair to meet:",
+    "title": "Where are you starting from?",
+    "intro": "A friend is looking for a fair place to meet. Add your starting point and how you travel.",
+    "introFrom": "{names} and you are looking for a fair place to meet. Add your starting point and how you travel.",
+    "privacy": "Your place only goes into the link you send back. It is not stored on a server.",
+    "send": "Send it back",
+    "sendTitle": "Send your answer",
+    "sendHint": "Send this link to the person who asked you.",
+    "skip": "Show the whole search",
+    "merged": "Added the starting point of {name}",
+    "someone": "a friend"
   },
   "recent": {
     "title": "Recent searches",
@@ -122,11 +267,19 @@
   },
   "map": {
     "label": "Map",
-    "venuePin": "Result {rank}: {name}"
+    "venuePin": "Result {rank}: {name}",
+    "drag": "{name}: drag to move",
+    "areas": "Travel areas",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out"
+  },
+  "notFound": {
+    "title": "There is nothing at this address.",
+    "home": "Find a place to meet"
   },
   "footer": {
     "h1": "meetfair: find a fair place to meet",
-    "privacy": "No accounts, no tracking: your search lives only in the link",
+    "privacy": "No accounts, no tracking, no database: your search lives only in its link.",
     "data": "Data",
     "source": "Source code"
   }

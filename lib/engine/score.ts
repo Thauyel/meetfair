@@ -9,16 +9,26 @@ export function wallClockDate(localTime: string): Date | null {
   return new Date(y, mo - 1, d, h, mi);
 }
 
-export function openState(venue: Venue, localTime: string): OpenState {
+const pad = (n: number) => String(n).padStart(2, "0");
+const wall = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const WEEK_MS = 7 * 86_400_000;
+
+export type OpenInfo = { open: OpenState; changesAt: string | null };
+const UNKNOWN: OpenInfo = { open: "unknown", changesAt: null };
+
+/** Is it open at that wall-clock time, and when does that change? */
+export function openInfo(venue: Venue, localTime: string): OpenInfo {
   const value = venue.tags.opening_hours;
   const at = wallClockDate(localTime);
-  if (!value || !at) return "unknown";
+  if (!value || !at) return UNKNOWN;
   try {
     // No address: rules with public holidays or sunrise throw and land in "unknown".
     const oh = new OpeningHours(value, { lat: venue.point.lat, lon: venue.point.lon, address: { country_code: "", state: "" } });
-    if (oh.getUnknown(at)) return "unknown";
-    return oh.getState(at) ? "open" : "closed";
+    if (oh.getUnknown(at)) return UNKNOWN;
+    const next = oh.getNextChange(at);
+    const soon = next && next.getTime() - at.getTime() < WEEK_MS;
+    return { open: oh.getState(at) ? "open" : "closed", changesAt: soon ? wall(next) : null };
   } catch {
-    return "unknown";
+    return UNKNOWN;
   }
 }

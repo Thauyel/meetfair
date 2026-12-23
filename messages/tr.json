@@ -1,36 +1,45 @@
 {
   "meta": {
     "title": "meetfair · buluşmak için adil bir yer",
-    "description": "Grubunuzda kimsenin çok uzun yol gitmediği bir kafe, restoran veya park bulun: arabayla, yürüyerek, bisikletle ya da toplu taşımayla."
+    "description": "Grubunuzda kimsenin uzun süre yol gitmediği bir kafe, restoran veya park bulun: arabayla, yürüyerek, bisikletle ya da toplu taşımayla."
   },
   "header": {
     "tagline": "Herkes için adil bir buluşma noktası",
     "language": "Dil",
-    "theme": "Tema",
-    "system": "Sistem",
+    "themeNow": "Tema: {theme}. Temayı değiştir",
+    "auto": "Otomatik",
     "light": "Açık",
     "dark": "Koyu"
   },
+  "intro": "Herkesin başlangıç noktasını ve nasıl geleceğini ekleyin. Kimsenin diğerlerinden çok daha uzun yol gitmediği yerleri ve herkesin ne zaman çıkması gerektiğini görürsünüz.",
   "people": {
     "title": "Kimler geliyor?",
+    "count": "{count, plural, one {# kişi} other {# kişi}}",
     "person": "Kişi {n}",
+    "name": "{name} için ad",
     "remove": "{name} kişisini kaldır",
     "add": "Kişi ekle",
-    "max": "En fazla {max} kişi"
+    "max": "En fazla {max} kişi",
+    "save": "{name} adını bu cihazda hatırla",
+    "saved": "{name} bu cihazda hatırlanıyor",
+    "savedToast": "{name} bu cihazda hatırlanıyor",
+    "forget": "{name} adını unut"
   },
   "location": {
-    "placeholder": "Adres, yer, harita bağlantısı veya enlem, boylam",
+    "placeholder": "Adres, yer veya harita bağlantısı",
     "inputLabel": "{name} için başlangıç noktası",
+    "suggestions": "Öneriler",
     "gps": "Konumumu kullan",
     "pin": "Haritada seç",
     "pinActive": "{name} için haritaya dokunun",
-    "cancelPin": "Haritada seçmeyi iptal et",
+    "cancelPin": "İptal",
     "locating": "Yer bulunuyor…",
     "gpsDenied": "Konum izni reddedildi",
     "gpsFailed": "Konumunuz alınamadı",
     "noResults": "Eşleşme yok",
-    "linkUnreadable": "Bu bağlantı okunamadı. Koordinatları veya tam harita bağlantısını yapıştırın (kısa bağlantılar çalışmaz).",
-    "pinned": "Bırakılan iğne",
+    "searchFailed": "Adres araması yanıt vermiyor. Tekrar deneyin veya haritadan seçin.",
+    "pickOne": "Nerede olduğunu bilmemiz için listeden bir yer seçin.",
+    "linkUnreadable": "Bu bağlantı okunamadı. Koordinatları veya tam harita bağlantısını yapıştırın.",
     "clear": "Temizle"
   },
   "mode": {
@@ -40,15 +49,43 @@
     "bike": "Bisiklet",
     "transit": "Toplu taşıma"
   },
+  "limit": {
+    "label": "{name} için en uzun yolculuk",
+    "none": "Sınırsız",
+    "max": "En çok {min} dk"
+  },
   "venue": {
     "title": "Nereye?",
+    "more": "Diğer…",
     "search": "Veya arayın: suşi, kutu oyunları…",
     "searchLabel": "Yerleri ada veya mutfağa göre ara",
-    "filters": "Filtreler",
+    "filters": "Olmazsa olmazlar",
     "open": "O saatte açık",
     "wheelchair": "Tekerlekli sandalye erişimi",
     "outdoor": "Açık hava oturma alanı",
-    "vegetarian": "Vejetaryen"
+    "vegetarian": "Vejetaryen",
+    "vegan": "Vegan",
+    "halal": "Helal",
+    "wifi": "Wi-Fi",
+    "dogs": "Köpek girebilir",
+    "website": "Web sitesi",
+    "menu": "Menü",
+    "osm": "OpenStreetMap'te ayrıntılar"
+  },
+  "fact": {
+    "wheelchair": "Tekerlekli sandalye erişimi",
+    "wheelchairLimited": "Tekerlekli sandalyeye kısmen uygun",
+    "wheelchairNo": "Tekerlekli sandalyeye uygun değil",
+    "outdoor": "Açık hava oturma alanı",
+    "wifi": "Wi-Fi",
+    "dogs": "Köpek girebilir",
+    "vegetarian": "Vejetaryen",
+    "vegan": "Vegan",
+    "halal": "Helal",
+    "glutenFree": "Glutensiz",
+    "takeaway": "Paket servis",
+    "reservation": "Rezervasyon gerekli",
+    "fee": "Giriş ücretli"
   },
   "category": {
     "cafe": "Kafe",
@@ -59,17 +96,30 @@
     "park": "Park",
     "museum": "Müze",
     "cinema": "Sinema ve tiyatro",
+    "library": "Kütüphane ve ortak çalışma",
+    "shopping": "Alışveriş",
+    "fun": "Oyun ve eğlence",
+    "sport": "Spor",
+    "playground": "Çocuk parkı",
+    "viewpoint": "Manzara ve plaj",
     "other": "Yer"
   },
   "time": {
     "title": "Ne zaman?",
     "now": "Şimdi",
-    "pick": "Saat seç",
-    "label": "Buluşma tarihi ve saati"
+    "tonight": "Bu akşam 19:00",
+    "tomorrow": "Yarın 19:00",
+    "label": "Buluşma tarihi ve saati",
+    "nowHint": "Herkes şimdi yola çıkar.",
+    "arriveHint": "Herkes bu saatte orada olur; saat, buluşma yerinin saat dilimindedir."
   },
   "search": {
     "button": "Adil bir yer bul",
     "searching": "Aranıyor…",
+    "cancel": "Durdur",
+    "edit": "Düzenle",
+    "editing": "Arama değiştiriliyor",
+    "back": "Sonuçlar",
     "needPeople": "Herkes için bir başlangıç noktası ekleyin",
     "needWhat": "Bir kategori seçin veya ne aradığınızı yazın",
     "stage": {
@@ -80,41 +130,136 @@
     }
   },
   "results": {
-    "title": "En iyi yerler",
+    "title": "En iyi yere en uzun yolculuk",
+    "within": "{place} çevresinde buluşursanız kimse bundan uzun yol gitmez.",
+    "withinPlain": "Kimse bundan uzun yol gitmez.",
     "count": "{count, plural, =0 {Yer bulunamadı} other {# yer bulundu}}",
-    "sort": {
-      "fair": "En kısa en uzun yolculuk",
-      "equal": "En eşit",
-      "total": "En az toplam süre"
+    "col": {
+      "rank": "Sıra",
+      "place": "Yer",
+      "longest": "En uzun",
+      "fair": "Adil mi"
     },
-    "none": "Herkesin buluşabileceği bir yer bulunamadı. Başka bir kategori deneyin veya filtreleri azaltın.",
-    "budget": "Herkes bu yerlere yaklaşık {min} dakika içinde ulaşabilir.",
-    "farApart": "Birbirinizden uzaksınız; bu yerler ortak bir yolculuk süresi alanı yerine grubun ortasına yakın.",
-    "estimated": "Yönlendirme servisi yanıt vermediği için {names} için süreler kabaca tahmindir.",
-    "limited": "Şu anda yer ayrıntıları sınırlı, bu yüzden bazı filtreler kontrol edilemedi.",
-    "transitNote": "Toplu taşıma süreleri ücretsiz topluluk verilerine dayanır; kapsam şehre göre değişir.",
-    "longest": "En uzun yolculuk: {time}",
-    "fair": "Adil",
+    "sortLabel": "Sıralama",
+    "sort": {
+      "fair": "En adil",
+      "equal": "En eşit",
+      "total": "En az yol"
+    },
+    "sortHint": {
+      "fair": "Önce en uzun yolculuğu en kısa olan",
+      "equal": "Önce yolculuklar arası farkı en az olan",
+      "total": "Önce grubun toplam yol süresi en az olan"
+    },
+    "level": {
+      "great": "Çok adil",
+      "good": "Adil",
+      "uneven": "Dengesiz",
+      "lopsided": "Çok dengesiz"
+    },
+    "score": "Adillik: 100 üzerinden {score}",
+    "pick": "Bizim için seç",
+    "more": "{count, plural, one {# yer daha} other {# yer daha}}",
+    "whyEqual": "Herkes yaklaşık {time} yol gider.",
+    "whySpread": "Yolculuklar {least} ile {most} arasında sürer.",
+    "overLimit": "Birinin sınırını aşıyor",
     "open": "Açık",
+    "openUntil": "{time} saatine kadar açık",
+    "opensAt": "{time} saatinde açılır",
     "closed": "Kapalı",
-    "hoursUnknown": "Saatler bilinmiyor",
-    "directions": "Yol tarifi",
-    "directionsFor": "{name} için yol tarifi",
-    "unreachable": "Rota yok",
+    "noneTitle": "Hiçbir şey bulunamadı",
+    "none": "Herkesin buluşabileceği bir yer bulunamadı. Başka bir kategori deneyin veya koşulları azaltın.",
+    "farApart": "Birbirinizden uzaksınız; bu yerler ortak bir yolculuk alanında değil, en uzun yolculuğun en kısa olduğu bölgede.",
+    "limitsBroken": "Herkesin kendi yol sınırına uyan bir yer yok. En yakın seçenekler bunlar.",
+    "estimated": "Yönlendirme servisi yanıt vermediği için {names} için süreler kabaca tahmindir.",
+    "limited": "Açılış saatleri ve ayrıntılar şu anda alınamıyor.",
+    "limitedFilters": "Yer ayrıntıları şu anda alınamıyor, bu yüzden bazı koşullarınız kontrol edilemedi.",
+    "timeZone": "Saatler buluşma yerinin saat dilimindedir ({zone}).",
+    "failed": "Bu sefer olmadı",
     "retry": "Tekrar dene",
+    "startOver": "Baştan başla",
     "error": {
       "bad_request": "Aramada geçersiz bir şey vardı. Lütfen başlangıç noktalarını kontrol edin.",
       "too_far": "Kişiler birbirinden çok uzak ({km} km'den fazla).",
       "providers_down": "Harita servisleri şu anda yoğun. Lütfen bir dakika sonra tekrar deneyin.",
+      "timeout": "Harita servisleri çok geç yanıt verdi. Tekrar denemek çoğu zaman işe yarar.",
+      "busy": "Kısa sürede çok fazla arama yapıldı. Lütfen bir dakika bekleyin.",
       "internal": "Bir şeyler ters gitti. Lütfen tekrar deneyin.",
       "network": "Sunucuya ulaşılamadı. Bağlantınızı kontrol edin."
     }
   },
+  "trip": {
+    "leave": "Çıkış",
+    "arrive": "Herkes orada {time}",
+    "estimate": "kaba tahmin",
+    "loading": "Güzergâh aranıyor",
+    "directions": "Yol tarifi",
+    "directionsFor": "{name} için yol tarifi",
+    "openIn": "Yol tarifini şurada aç"
+  },
+  "leg": {
+    "rail": "Tren",
+    "metro": "Metro",
+    "tram": "Tramvay",
+    "bus": "Otobüs",
+    "ferry": "Vapur",
+    "other": "Araç"
+  },
+  "plan": {
+    "title": "Plan",
+    "make": "Plan bu olsun",
+    "person": "Kişi {n}",
+    "who": "Kim ne zaman çıkıyor",
+    "iAm": "Ben",
+    "youLeave": "Çıkış saatiniz",
+    "leaveIn": "{time} sonra",
+    "leaveNow": "Çıkma vakti",
+    "leavesAt": "{name} {time} saatinde çıkıyor",
+    "leaves": "çıkış",
+    "everyoneThere": "herkes orada",
+    "share": "Herkese haber ver",
+    "shareButton": "Planı paylaş",
+    "shareHint": "Bağlantıyı açan herkes yeri, saati ve ne zaman çıkacağını görür.",
+    "note": "Herkese not",
+    "notePlaceholder": "Herkese not: masa Ayşe adına…",
+    "message": "Buluşma yerimiz {place}, {day}, {time}.",
+    "copyMessage": "Mesaj olarak kopyala",
+    "messageCopied": "Mesaj kopyalandı",
+    "calendar": "Takvime ekle",
+    "eventTitle": "Buluşma: {place}",
+    "print": "Yazdır",
+    "elsewhere": "Aynı kişiler için başka yer bul",
+    "over": "Bu buluşma geride kaldı.",
+    "broken": "Bu plan bağlantısı bozuk. Yeniden isteyin veya yeni bir plan yapın.",
+    "new": "Yeni plan yap"
+  },
   "share": {
     "button": "Paylaş",
-    "title": "Hadi burada buluşalım",
+    "copy": "Bağlantıyı kopyala",
+    "close": "Kapat",
+    "title": "Bu aramayı paylaş",
+    "hint": "Bağlantı bu aramayı aynı kişiler ve sonuçlarla açar.",
+    "hide": "Tam başlangıç noktalarını gizle",
+    "hideHint": "Yaklaşık 1 km'ye yuvarlar ve adresleri siler.",
     "copied": "Bağlantı kopyalandı",
-    "failed": "Bağlantı kopyalanamadı"
+    "failed": "Bağlantı kopyalanamadı",
+    "qr": "Açmak için tarayın"
+  },
+  "ask": {
+    "button": "Ona sor",
+    "shareTitle": "{name} için başlangıç noktasını sor",
+    "shareHint": "Bağlantıyı açıp kendi yerini ekler ve geri gönderir. Yanıtını bu cihazda açın; aramanıza eklenir.",
+    "shareText": "Nereden geliyorsun? Yerini ekle, herkes için adil bir buluşma yeri bulalım:",
+    "title": "Nereden yola çıkıyorsunuz?",
+    "intro": "Bir arkadaşınız adil bir buluşma yeri arıyor. Başlangıç noktanızı ve nasıl geleceğinizi ekleyin.",
+    "introFrom": "{names} ve siz adil bir buluşma yeri arıyorsunuz. Başlangıç noktanızı ve nasıl geleceğinizi ekleyin.",
+    "privacy": "Yeriniz yalnızca geri gönderdiğiniz bağlantıda yer alır. Hiçbir sunucuda saklanmaz.",
+    "send": "Geri gönder",
+    "sendTitle": "Yanıtınızı gönderin",
+    "sendHint": "Bu bağlantıyı size soran kişiye gönderin.",
+    "skip": "Tüm aramayı göster",
+    "merged": "Başlangıç noktası eklendi: {name}",
+    "someone": "bir arkadaş"
   },
   "recent": {
     "title": "Son aramalar",
@@ -122,11 +267,19 @@
   },
   "map": {
     "label": "Harita",
-    "venuePin": "Sonuç {rank}: {name}"
+    "venuePin": "Sonuç {rank}: {name}",
+    "drag": "{name}: taşımak için sürükleyin",
+    "areas": "Yolculuk alanları",
+    "zoomIn": "Yakınlaştır",
+    "zoomOut": "Uzaklaştır"
+  },
+  "notFound": {
+    "title": "Bu adreste bir şey yok.",
+    "home": "Buluşma yeri bul"
   },
   "footer": {
     "h1": "meetfair: buluşmak için adil bir yer bulun",
-    "privacy": "Hesap yok, takip yok: aramanız yalnızca bağlantıda saklanır",
+    "privacy": "Hesap yok, izleme yok, veritabanı yok: aramanız yalnızca bağlantısında yaşar.",
     "data": "Veri",
     "source": "Kaynak kodu"
   }

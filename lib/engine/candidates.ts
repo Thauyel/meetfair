@@ -1,6 +1,8 @@
-import { bbox, booleanPointInPolygon, point } from "@turf/turf";
-import { haversine } from "../geo";
-import { CATEGORIES, type Area, type Category, type Filter, type Venue } from "../types";
+import { estimateSeconds, haversine } from "../geo";
+import { CATEGORIES, type Area, type Category, type Filter, type LatLon, type Person, type Venue } from "../types";
+import { areaBbox, insideTest, type Bbox } from "./grid";
+import { transitSeconds } from "./transit";
+import { BUDGETS_MIN, type TransitStop } from "./zones";
 
 /** OSM tags for each category: [key, values] pairs, any one matches. */
 const CATEGORY_TAGS: Record<Category, [string, string[]][]> = {
@@ -12,26 +14,38 @@ const CATEGORY_TAGS: Record<Category, [string, string[]][]> = {
   park: [["leisure", ["park", "garden"]]],
   museum: [["tourism", ["museum", "gallery"]]],
   cinema: [["amenity", ["cinema", "theatre"]]],
+  library: [["amenity", ["library", "coworking_space"]], ["office", ["coworking"]]],
+  shopping: [["shop", ["mall", "department_store"]], ["amenity", ["marketplace"]]],
+  fun: [["leisure", ["bowling_alley", "amusement_arcade", "escape_game", "miniature_golf", "water_park", "trampoline_park"]], ["tourism", ["theme_park", "zoo", "aquarium"]]],
+  sport: [["leisure", ["sports_centre", "sports_hall", "ice_rink"]]],
+  playground: [["leisure", ["playground"]]],
+  viewpoint: [["tourism", ["viewpoint"]], ["natural", ["beach"]]],
 };
+/** Mostly unnamed on the map, and still perfectly good places to meet. */
+const NAMELESS: Category[] = ["playground", "viewpoint"];
 // Text search with no category: anywhere people meet over food, drinks or a show.
-const ANY_PLACE: Category[] = ["cafe", "restaurant", "bar", "fast_food", "dessert", "cinema"];
+const ANY_PLACE: Category[] = ["cafe", "restaurant", "bar", "fast_food", "dessert", "cinema", "fun"];
 
 const TAG_FILTERS: Partial<Record<Filter, string>> = {
   wheelchair: '["wheelchair"~"^(yes|limited)$"]',
-  outdoor: '["outdoor_seating"="yes"]',
+  outdoor: '["outdoor_seating"~"^(yes|terrace|garden|sidewalk|street|patio)$"]',
   vegetarian: '["diet:vegetarian"~"^(yes|only)$"]',
+  vegan: '["diet:vegan"~"^(yes|only|limited)$"]',
+  halal: '["diet:halal"~"^(yes|only)$"]',
+  wifi: '["internet_access"~"^(wlan|wifi|yes)$"]',
+  dogs: '["dog"~"^(yes|leashed|outside)$"]',
 };
 
 /** Letters, digits, spaces, hyphen, apostrophe only: nothing that could break out of the query string. */
 export function cleanText(text: string): string {
-  return text.normalize("NFC").replace(/[^\p{L}\p{N}\s'-]/gu, "").replace(/\s+/g, " ").trim().slice(0, 40);
+  return text.normalize("NFC").replace(/[^\p{L}\p{M}\p{N}\s'-]/gu, "").replace(/\s+/g, " ").trim().slice(0, 40);
 }
 
 export const MAX_VENUES = 300;
 
 /** What to look for, independent of which provider answers. bbox = [west, south, east, north]. */
 export type VenueQuery = {
-  bbox: [number, number, number, number];
+  bbox: Bbox;
   categories: Category[];
   text: string;
   filters: Filter[];
@@ -39,28 +53,37 @@ export type VenueQuery = {
 
 export function venueQuery(zone: Area, categories: Category[], text: string, filters: Filter[]): VenueQuery {
   const r = (v: number) => Math.round(v * 1e4) / 1e4;
-  const [w, s, e, n] = bbox(zone);
-  return { bbox: [r(w), r(s), r(e), r(n)], categories: [...categories].sort(), text: cleanText(text), filters: [...filters].sort() };
+  const [w, s, e, n] = areaBbox(zone);
+  return {
+    bbox: [r(w), r(s), r(e), r(n)],
+    categories: [...categories].sort(),
+    text: cleanText(text),
+    // "open" is worked out here, not by the server: leave it out so both searches share a cache entry.
+    filters: filters.filter((f) => f !== "open").sort(),
+  };
 }
 
-const tagsFor = (categories: Category[]) => (categories.length ? categories : ANY_PLACE).flatMap((c) => CATEGORY_TAGS[c]);
+const orAny = (categories: Category[]) => (categories.length ? categories : ANY_PLACE);
 
 export function buildOverpassQuery(q: VenueQuery, timeoutS = 25): string {
   const [w, s, e, n] = q.bbox;
   const box = `(${s},${w},${n},${e})`;
   const tagFilters = q.filters.map((f) => TAG_FILTERS[f] ?? "").join("");
-  const textFilters = q.text ? [`["name"~"${q.text}",i]`, `["cuisine"~"${q.text}",i]`] : [""];
+  const textFilters = q.text ? [`["name"~"${q.text}",i]`, `["cuisine"~"${q.text.replace(/\s/g, "_")}",i]`] : [""];
   const lines: string[] = [];
-  for (const [k, vs] of tagsFor(q.categories)) {
-    const sel = vs.length === 1 ? `["${k}"="${vs[0]}"]` : `["${k}"~"^(${vs.join("|")})$"]`;
-    for (const tf of textFilters) lines.push(`nwr${sel}${tf}${tagFilters}["name"]${box};`);
+  for (const c of orAny(q.categories)) {
+    const named = NAMELESS.includes(c) ? "" : '["name"]';
+    for (const [k, vs] of CATEGORY_TAGS[c]) {
+      const sel = vs.length === 1 ? `["${k}"="${vs[0]}"]` : `["${k}"~"^(${vs.join("|")})$"]`;
+      for (const tf of textFilters) lines.push(`nwr${sel}${tf}${tagFilters}${named}${box};`);
+    }
   }
   return `[out:json][timeout:${timeoutS}];(${lines.join("")});out center tags ${MAX_VENUES};`;
 }
 
 /** Photon `osm_tag` filters (OR-ed) for the same categories. */
 export function photonTags(categories: Category[]): string[] {
-  return tagsFor(categories).flatMap(([k, vs]) => vs.map((v) => `${k}:${v}`));
+  return orAny(categories).flatMap((c) => CATEGORY_TAGS[c]).flatMap(([k, vs]) => vs.map((v) => `${k}:${v}`));
 }
 
 export type OverpassElement = {
@@ -73,53 +96,68 @@ export type OverpassElement = {
 };
 
 function categoryOf(tags: Record<string, string>): Category | "other" {
-  for (const c of CATEGORIES) {
-    if (CATEGORY_TAGS[c].some(([k, vs]) => vs.includes(tags[k]))) return c;
-  }
-  return "other";
+  return CATEGORIES.find((c) => CATEGORY_TAGS[c].some(([k, vs]) => vs.includes(tags[k]))) ?? "other";
 }
+
+// What the interface shows. Everything else in OSM (survey dates, building levels...) stays on the server.
+const KEEP = /^(name:[a-z]{2}|int_name|opening_hours|phone|website|url|email|menu|cuisine|wheelchair|outdoor_seating|internet_access|internet_access:fee|dog|fee|takeaway|reservation|level|operator|contact:(phone|website|email|instagram)|website:menu|addr:(housenumber|street|postcode|city|suburb)|diet:(vegetarian|vegan|halal|kosher|gluten_free)|toilets:wheelchair)$/;
+const slimTags = (tags: Record<string, string>) =>
+  Object.fromEntries(Object.entries(tags).filter(([k]) => KEEP.test(k)).map(([k, v]) => [k, v.slice(0, 300)]));
 
 /** Overpass elements -> venues, dropping unnamed ones and near-duplicates (same name within 40 m). */
 export function parseOverpass(elements: OverpassElement[]): Venue[] {
   const out: Venue[] = [];
+  const seen = new Map<string, LatLon[]>();
   for (const el of elements) {
     const lat = el.lat ?? el.center?.lat;
     const lon = el.lon ?? el.center?.lon;
     const tags = el.tags ?? {};
-    if (lat == null || lon == null || !tags.name) continue;
+    if (lat == null || lon == null) continue;
+    const category = categoryOf(tags);
+    const name = tags.name ?? "";
+    if (!name && !NAMELESS.includes(category as Category)) continue;
     const p = { lat, lon };
-    if (out.some((v) => v.name === tags.name && haversine(v.point, p) < 40)) continue;
-    out.push({ id: `${el.type[0]}${el.id}`, name: tags.name, category: categoryOf(tags), point: p, tags });
+    const key = name || category;
+    const same = seen.get(key) ?? [];
+    if (same.some((q) => haversine(q, p) < 40)) continue;
+    seen.set(key, [...same, p]);
+    out.push({ id: `${el.type[0]}${el.id}`, name, category, point: p, tags: slimTags(tags) });
   }
   return out;
 }
 
 export function venuesInZone(venues: Venue[], zone: Area): Venue[] {
-  return venues.filter((v) => booleanPointInPolygon(point([v.point.lon, v.point.lat]), zone));
+  const inside = insideTest(zone);
+  return venues.filter((v) => inside(v.point));
 }
 
 /**
- * Cheap pre-ranking before the expensive time matrix: for each person, which budget
- * ring the venue falls in. Lower worst ring wins, then lower sum of rings.
+ * Good guesses at everyone's travel time, without asking a router: transit from the reachable stops; other modes
+ * from the straight line, corrected by the ring of the real travel-time area the venue falls in.
  */
-export function shortlist(venues: Venue[], areasByBudget: (Area | null)[][], k: number): Venue[] {
-  const people = areasByBudget[0]?.length ?? 0;
-  const scored = venues.map((v) => {
-    const pt = point([v.point.lon, v.point.lat]);
-    const rings: number[] = [];
-    for (let p = 0; p < people; p++) {
-      let ring = areasByBudget.length;
-      for (let b = 0; b < areasByBudget.length; b++) {
-        const area = areasByBudget[b][p];
-        if (area && booleanPointInPolygon(pt, area)) {
-          ring = b;
-          break;
-        }
-      }
-      rings.push(ring);
-    }
-    return { v, worst: Math.max(...rings), sum: rings.reduce((a, b) => a + b, 0) };
+export function approximateTimes(venues: Venue[], people: Person[], areasByBudget: (Area | null)[][], stops: (TransitStop[] | null)[]): number[][] {
+  const points = venues.map((v) => v.point);
+  return people.map((p, i) => {
+    const known = stops[i];
+    if (p.mode === "transit" && known) return transitSeconds(p.point, known, points);
+    const rings = areasByBudget.map((areas) => (areas[i] ? insideTest(areas[i] as Area) : () => false));
+    return points.map((pt) => {
+      const ring = rings.findIndex((inside) => inside(pt));
+      const guess = estimateSeconds(p.point, pt, p.mode);
+      if (ring < 0) return Math.max(guess, BUDGETS_MIN[BUDGETS_MIN.length - 1] * 60);
+      return Math.min(Math.max(guess, ring ? BUDGETS_MIN[ring - 1] * 60 : 0), BUDGETS_MIN[ring] * 60);
+    });
   });
-  scored.sort((a, b) => a.worst - b.worst || a.sum - b.sum);
-  return scored.slice(0, k).map((s) => s.v);
+}
+
+/** Cheap pre-ranking before the expensive time matrix: shortest longest trip first, then least total. */
+export function shortlist(venues: Venue[], approx: number[][], k: number): Venue[] {
+  return venues
+    .map((v, i) => {
+      const ts = approx.map((row) => row[i]);
+      return { v, worst: Math.max(...ts), sum: ts.reduce((a, b) => a + b, 0) };
+    })
+    .sort((a, b) => a.worst - b.worst || a.sum - b.sum)
+    .slice(0, k)
+    .map((s) => s.v);
 }

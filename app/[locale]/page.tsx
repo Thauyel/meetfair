@@ -1,32 +1,55 @@
+import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { AppLoader } from "@/components/app-loader";
+import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { routing } from "@/i18n/routing";
+import { SITE_URL } from "@/lib/site";
 
-const SOURCE_URL = "https://github.com/Thauyel/meetfair";
+export async function generateMetadata({ params }: PageProps<"/[locale]">): Promise<Metadata> {
+  const { locale } = await params;
+  // Searches live in the query string; search engines should know one page per language.
+  return {
+    alternates: {
+      canonical: `/${locale}`,
+      languages: { ...Object.fromEntries(routing.locales.map((l) => [l, `/${l}`])), "x-default": "/" },
+    },
+  };
+}
 
 export default async function Home({ params }: PageProps<"/[locale]">) {
   const { locale } = await params;
   setRequestLocale(locale);
-  const t = await getTranslations("footer");
+  const t = await getTranslations();
+  const about = {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    name: "meetfair",
+    url: `${SITE_URL}/${locale}`,
+    description: t("meta.description"),
+    applicationCategory: "TravelApplication",
+    operatingSystem: "Any",
+    inLanguage: locale,
+    isAccessibleForFree: true,
+    offers: { "@type": "Offer", price: 0, priceCurrency: "EUR" },
+  };
 
   return (
-    <div className="flex min-h-dvh flex-col lg:h-dvh">
+    <div className="mf-app">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(about).replace(/</g, "\\u003c") }} />
       <SiteHeader />
-      <main className="flex flex-1 flex-col lg:min-h-0">
-        <h1 className="sr-only">{t("h1")}</h1>
-        <AppLoader />
+      <main className="mf-main">
+        <h1 className="mf-sr">{t("footer.h1")}</h1>
+        <AppLoader
+          intro={
+            <div className="mf-hero">
+              <p style={{ margin: 0 }}><span className="tb-title">{t("header.tagline")}</span></p>
+              <p>{t("intro")}</p>
+            </div>
+          }
+          footer={<SiteFooter />}
+        />
       </main>
-      <footer className="border-t px-4 py-2 text-xs text-muted-foreground">
-        <p>
-          {t("privacy")} · {t("data")}:{" "}
-          <a className="underline" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap</a>,{" "}
-          <a className="underline" href="https://openfreemap.org" target="_blank" rel="noopener noreferrer">OpenFreeMap</a>,{" "}
-          <a className="underline" href="https://valhalla.openstreetmap.de" target="_blank" rel="noopener noreferrer">FOSSGIS Valhalla</a>,{" "}
-          <a className="underline" href="https://transitous.org/sources" target="_blank" rel="noopener noreferrer">Transitous</a>,{" "}
-          <a className="underline" href="https://photon.komoot.io" target="_blank" rel="noopener noreferrer">Photon</a> ·{" "}
-          <a className="underline" href={SOURCE_URL} target="_blank" rel="noopener noreferrer">{t("source")}</a>
-        </p>
-      </footer>
     </div>
   );
 }

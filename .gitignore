@@ -46,3 +46,4 @@ next-env.d.ts
 
 # copied from node_modules by scripts/copy-maplibre-worker.mjs
 /public/maplibre-gl-worker.mjs
+/public/mapbox-gl-rtl-text.js

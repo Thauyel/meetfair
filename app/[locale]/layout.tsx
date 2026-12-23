@@ -1,17 +1,12 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
-import { ThemeProvider } from "next-themes";
+import { Toaster } from "@/components/bits";
 import { ServiceWorkerRegister } from "@/components/sw-register";
-import { Toaster } from "@/components/ui/sonner";
-import { TooltipProvider } from "@/components/ui/tooltip";
 import { RTL_LOCALES, routing } from "@/i18n/routing";
+import { SITE_URL } from "@/lib/site";
 import "../globals.css";
-
-const sans = Geist({ variable: "--font-sans", subsets: ["latin", "latin-ext", "cyrillic"] });
-const mono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
@@ -21,17 +16,21 @@ export async function generateMetadata({ params }: LayoutProps<"/[locale]">): Pr
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "meta" });
   return {
-    title: t("title"),
+    metadataBase: new URL(SITE_URL),
+    title: { default: t("title"), template: "%s · meetfair" },
     description: t("description"),
     applicationName: "meetfair",
-    alternates: { languages: Object.fromEntries(routing.locales.map((l) => [l, `/${l}`])) },
+    openGraph: { siteName: "meetfair", type: "website", locale, title: t("title"), description: t("description") },
+    twitter: { card: "summary_large_image" },
   };
 }
 
 export const viewport: Viewport = {
+  colorScheme: "light dark",
+  viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#0a0a0a" },
+    { media: "(prefers-color-scheme: light)", color: "#eeeeee" },
+    { media: "(prefers-color-scheme: dark)", color: "#222222" },
   ],
 };
 
@@ -41,20 +40,19 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
   setRequestLocale(locale);
 
   return (
-    <html
-      lang={locale}
-      dir={RTL_LOCALES.includes(locale) ? "rtl" : "ltr"}
-      className={`${sans.variable} ${mono.variable} h-full antialiased`}
-      suppressHydrationWarning
-    >
-      <body className="min-h-full flex flex-col bg-background text-foreground">
-        <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
-          <NextIntlClientProvider>
-            <TooltipProvider>{children}</TooltipProvider>
-            <Toaster position="top-center" />
-            <ServiceWorkerRegister />
-          </NextIntlClientProvider>
-        </ThemeProvider>
+    // theme.js sets data-theme before React is there
+    <html lang={locale} dir={RTL_LOCALES.includes(locale) ? "rtl" : "ltr"} suppressHydrationWarning>
+      <head>
+        {/* The kit asks for a blocking script, so the page never flashes in the wrong theme. */}
+        {/* eslint-disable-next-line @next/next/no-sync-scripts */}
+        <script src="/ui/theme.js" />
+      </head>
+      <body className="tb">
+        <NextIntlClientProvider>
+          {children}
+          <Toaster />
+          <ServiceWorkerRegister />
+        </NextIntlClientProvider>
       </body>
     </html>
   );

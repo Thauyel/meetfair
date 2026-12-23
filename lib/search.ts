@@ -1,19 +1,22 @@
-import { simplify } from "@turf/turf";
-import { parseOverpass, shortlist, venueQuery, venuesInZone, type OverpassElement, type VenueQuery } from "./engine/candidates";
-import { rankVenues, scoreTimes } from "./engine/rank";
-import { openState } from "./engine/score";
-import { transitSeconds } from "./engine/transit";
+import tzLookup from "@photostructure/tz-lookup";
+import { simplify } from "@turf/simplify";
 import {
-  BUDGETS_MIN,
-  centroidZone,
-  estimatedArea,
-  findFairZone,
-  intersectAll,
-  transitArea,
-  type TransitStop,
-} from "./engine/zones";
-import { estimateSeconds } from "./geo";
-import type { Area, LatLon, Mode, ScoredVenue, SearchEvent, SearchRequest } from "./types";
+  approximateTimes,
+  parseOverpass,
+  shortlist,
+  venueQuery,
+  venuesInZone,
+  type OverpassElement,
+  type VenueQuery,
+} from "./engine/candidates";
+import { areaBbox } from "./engine/grid";
+import { rankVenues, scoreTimes } from "./engine/rank";
+import { openInfo } from "./engine/score";
+import { transitSeconds } from "./engine/transit";
+import { BUDGETS_MIN, estimatedArea, fairCentre, findFairZone, intersectAll, transitArea, type TransitStop } from "./engine/zones";
+import { centroid, estimateSeconds } from "./geo";
+import { fromWallClock, shiftWallClock, toWallClock } from "./time";
+import type { Area, LatLon, Mode, ScoredVenue, SearchEvent, SearchRequest, Venue } from "./types";
 
 export type RoutedMode = Exclude<Mode, "transit">;
 
@@ -28,18 +31,56 @@ export interface Providers {
   matrix(sources: LatLon[], targets: LatLon[], mode: RoutedMode): Promise<(number | null)[][]>;
 }
 
-/** Below this many venues we widen the search to the next budget. */
+export type SearchOptions = {
+  now?: Date;
+  /** Aborted when nobody is waiting any more: no further provider is asked. */
+  signal?: AbortSignal;
+  /** Stop widening after this long and answer with what there is. */
+  softLimitMs?: number;
+};
+
+/** Below this many venues we widen the search. */
 export const MIN_VENUES = 8;
 /** How many venues get exact times (matrix size). */
 export const SHORTLIST = 40;
+const MAX_BUDGET = BUDGETS_MIN[BUDGETS_MIN.length - 1];
+/** How much longer than the ideal the longest trip may be, for groups that are far apart. */
+const CENTRE_SLACK = [1.1, 1.3, 1.6];
+/** Planned meetings ask for the timetable this long before, when people are actually on their way. */
+const LEAD_MIN = 45;
 
-const slim = (a: Area | null) => (a ? (simplify(a, { tolerance: 0.0004, highQuality: false }) as Area) : null);
+/** Fewer corners for the wire: a tolerance of about one part in 700 is invisible at the zoom that shows the area. */
+function slim(a: Area | null): Area | null {
+  if (!a) return null;
+  const [w, s, e, n] = areaBbox(a);
+  const out = simplify(a, { tolerance: Math.max(0.0002, Math.max(e - w, n - s) / 700), highQuality: false });
+  const round = (v: number) => Math.round(v * 1e5) / 1e5;
+  const ring = (r: number[][]) => r.map(([x, y]) => [round(x), round(y)]);
+  return out.geometry.type === "Polygon"
+    ? { ...out, geometry: { type: "Polygon", coordinates: out.geometry.coordinates.map(ring) } }
+    : { ...out, geometry: { type: "MultiPolygon", coordinates: out.geometry.coordinates.map((p) => p.map(ring)) } };
+}
 
-export async function* runSearch(req: SearchRequest, providers: Providers): AsyncGenerator<SearchEvent> {
+function zoneOf(p: LatLon): string {
+  try {
+    return tzLookup(p.lat, p.lon);
+  } catch {
+    return "UTC";
+  }
+}
+
+export async function* runSearch(req: SearchRequest, providers: Providers, opts: SearchOptions = {}): AsyncGenerator<SearchEvent> {
+  const { signal, softLimitMs = 30_000 } = opts;
+  const now = opts.now ?? new Date();
+  const started = Date.now();
   const people = req.people;
-  const budgets = BUDGETS_MIN;
   const estimatedPeople = new Set<number>();
-  const stopsByPerson: (TransitStop[] | null)[] = people.map(() => null);
+  const stops: (TransitStop[] | null)[] = people.map(() => null);
+
+  const timeZone = zoneOf(centroid(people.map((p) => p.point)));
+  const planned = req.when !== "";
+  const at = planned ? fromWallClock(req.when, timeZone) : now;
+  const departAt = (planned ? new Date(Math.max(now.getTime(), at.getTime() - LEAD_MIN * 60_000)) : now).toISOString();
 
   // 1. Reachable areas per person, per budget.
   yield { type: "stage", stage: "areas" };
@@ -47,77 +88,101 @@ export async function* runSearch(req: SearchRequest, providers: Providers): Asyn
     people.map(async (p, i): Promise<(Area | null)[]> => {
       try {
         if (p.mode === "transit") {
-          const stops = await providers.transitStops(p.point, req.departAt, budgets[budgets.length - 1]);
-          stopsByPerson[i] = stops;
-          return budgets.map((b) => transitArea(p.point, stops, b));
+          const s = await providers.transitStops(p.point, departAt, MAX_BUDGET);
+          stops[i] = s;
+          return BUDGETS_MIN.map((b) => transitArea(p.point, s, b));
         }
-        return await providers.isochrones(p.point, p.mode, budgets);
+        return await providers.isochrones(p.point, p.mode, BUDGETS_MIN);
       } catch {
         estimatedPeople.add(i);
-        return budgets.map((b) => estimatedArea(p.point, p.mode, b));
+        return BUDGETS_MIN.map((b) => estimatedArea(p.point, p.mode, b));
       }
     }),
   );
-  const areasByBudget = budgets.map((_, b) => areasByPerson.map((a) => a[b] ?? null));
+  if (signal?.aborted) return;
+  const areasByBudget = BUDGETS_MIN.map((_, b) => areasByPerson.map((a) => a[b] ?? null));
+  // Someone who will only travel 30 minutes keeps their 30-minute area at every larger budget.
+  const withLimits = BUDGETS_MIN.map((budget) =>
+    people.map((p, i) => areasByPerson[i][BUDGETS_MIN.indexOf(p.maxMin && p.maxMin < budget ? p.maxMin : budget)] ?? null),
+  );
 
-  // 2. Smallest budget where everyone overlaps.
+  // 2. Smallest budget where everyone overlaps; without the personal limits if they rule everything out.
   yield { type: "stage", stage: "zone" };
-  const found = findFairZone(areasByBudget);
+  let areas = withLimits;
+  let found = findFairZone(areas);
+  let limitsBroken = false;
+  if (!found && people.some((p) => p.maxMin)) {
+    areas = areasByBudget;
+    found = findFairZone(areas);
+    limitsBroken = !!found;
+  }
   const farApart = !found;
-  let budgetIndex = found?.budgetIndex ?? budgets.length - 1;
-  let zone: Area = found?.zone ?? centroidZone(people.map((p) => p.point));
+  // Steps to widen through when there are too few venues, smallest first.
+  const steps: { budgetMin: number; areas: (Area | null)[]; zone: () => Area | null }[] = found
+    ? BUDGETS_MIN.slice(found.budgetIndex).map((budgetMin, k) => {
+        const row = areas[(found?.budgetIndex ?? 0) + k];
+        return { budgetMin, areas: row, zone: () => (k === 0 ? (found?.zone ?? null) : intersectAll(row)) };
+      })
+    : CENTRE_SLACK.map((slack) => ({ budgetMin: MAX_BUDGET, areas: areas[areas.length - 1], zone: () => fairCentre(people, slack) }));
 
   // 3. Venues inside the zone, widening while there are too few.
-  yield { type: "stage", stage: "venues" };
-  let venues;
+  let venues: Venue[] = [];
   let limited = false;
-  try {
-    for (;;) {
+  let budgetMin: number = MAX_BUDGET;
+  for (const [k, step] of steps.entries()) {
+    if (signal?.aborted) return;
+    if (k > 0 && (venues.length >= MIN_VENUES || Date.now() - started > softLimitMs)) break;
+    const zone = step.zone();
+    if (!zone) continue;
+    try {
+      yield {
+        type: "zone",
+        budgetMin: step.budgetMin,
+        zone: slim(zone) as Area,
+        areas: step.areas.map(slim),
+        farApart,
+        limitsBroken,
+        estimatedPeople: [...estimatedPeople],
+      };
+      if (k === 0) yield { type: "stage", stage: "venues" };
       const res = await providers.venues(venueQuery(zone, req.categories, req.text, req.filters));
       limited = res.limited;
       venues = venuesInZone(parseOverpass(res.elements), zone);
-      if (venues.length >= MIN_VENUES || farApart || budgetIndex === budgets.length - 1) break;
-      budgetIndex++;
-      zone = intersectAll(areasByBudget[budgetIndex]) ?? zone;
+      budgetMin = step.budgetMin;
+    } catch {
+      if (venues.length > 0) break; // the wider step failed: answer with the narrower one
+      yield { type: "error", code: "providers_down" };
+      return;
     }
-  } catch {
-    yield { type: "error", code: "providers_down" };
-    return;
   }
 
-  yield {
-    type: "zone",
-    budgetMin: budgets[budgetIndex],
-    zone: slim(zone) as Area,
-    areas: areasByBudget[budgetIndex].map(slim),
-    farApart,
-    estimatedPeople: [...estimatedPeople],
-  };
-
-  const withOpen = venues.map((v) => ({ v, open: openState(v, req.localTime) }));
-  const allowed = req.filters.includes("open") ? withOpen.filter((x) => x.open !== "closed") : withOpen;
-  const openById = new Map(allowed.map((x) => [x.v.id, x.open]));
-  const picked = shortlist(
-    allowed.map((x) => x.v),
-    areasByBudget,
-    SHORTLIST,
-  );
-  if (picked.length === 0) {
-    yield { type: "result", venues: [], limited };
+  // Judge opening hours at the time people get there, not when they leave.
+  const arrival = planned ? req.when : shiftWallClock(toWallClock(now, timeZone), Math.min(budgetMin, MAX_BUDGET));
+  const info = new Map(venues.map((v) => [v.id, openInfo(v, arrival)]));
+  const allowed = req.filters.includes("open") ? venues.filter((v) => info.get(v.id)?.open !== "closed") : venues;
+  const result = (scored: ScoredVenue[]): SearchEvent => ({
+    type: "result", venues: rankVenues(scored, "fair"), limited, timeZone, at: at.toISOString(), planned,
+  });
+  if (signal?.aborted) return;
+  if (allowed.length === 0) {
+    yield result([]);
     return;
   }
 
   // 4. Exact times: one matrix call per routed mode, transit from the stops we already have.
   yield { type: "stage", stage: "times" };
+  const approx = approximateTimes(allowed, people, areasByBudget, stops);
+  // Places closed on arrival only fill the list when there is nothing better.
+  const usable = allowed.filter((v) => info.get(v.id)?.open !== "closed");
+  const index = new Map(allowed.map((v, i) => [v.id, i]));
+  const approxFor = (vs: Venue[]) => approx.map((row) => vs.map((v) => row[index.get(v.id) as number]));
+  const open = shortlist(usable, approxFor(usable), SHORTLIST);
+  const closed = open.length < MIN_VENUES ? allowed.filter((v) => info.get(v.id)?.open === "closed") : [];
+  const picked = [...open, ...shortlist(closed, approxFor(closed), SHORTLIST - open.length)];
+
   const targets = picked.map((v) => v.point);
-  const times: (number | null)[][] = people.map(() => targets.map(() => null));
-  const estimated: boolean[][] = people.map(() => targets.map(() => false));
-  const fillEstimate = (i: number) => {
-    targets.forEach((t, k) => {
-      times[i][k] = estimateSeconds(people[i].point, t, people[i].mode);
-      estimated[i][k] = true;
-    });
-  };
+  const times: number[][] = people.map((p) => targets.map((t) => estimateSeconds(p.point, t, p.mode)));
+  const estimated: boolean[][] = people.map(() => targets.map(() => true));
 
   const byMode = new Map<RoutedMode, number[]>();
   people.forEach((p, i) => {
@@ -128,31 +193,43 @@ export async function* runSearch(req: SearchRequest, providers: Providers): Asyn
       try {
         const rows = await providers.matrix(idx.map((i) => people[i].point), targets, mode);
         idx.forEach((i, r) =>
-          targets.forEach((t, k) => {
+          targets.forEach((_, k) => {
             const s = rows[r]?.[k];
-            // No route (e.g. car into a pedestrian zone): estimate rather than drop the venue.
-            if (s == null) {
-              times[i][k] = estimateSeconds(people[i].point, t, mode);
-              estimated[i][k] = true;
-            } else times[i][k] = s;
+            // No route (e.g. car into a pedestrian zone): the estimate stays rather than dropping the venue.
+            if (s != null) {
+              times[i][k] = s;
+              estimated[i][k] = false;
+            }
           }),
         );
-      } catch {
-        idx.forEach(fillEstimate);
-      }
+      } catch {} // estimates stay
     }),
   );
+  if (signal?.aborted) return;
   people.forEach((p, i) => {
-    if (p.mode !== "transit") return;
-    const stops = stopsByPerson[i];
-    if (stops) transitSeconds(p.point, stops, targets).forEach((s, k) => (times[i][k] = s));
-    else fillEstimate(i);
+    const known = stops[i];
+    if (p.mode !== "transit" || !known) return;
+    // Far-apart groups can be beyond the reach of the timetable we asked for; there the estimate is the better guess.
+    transitSeconds(p.point, known, targets).forEach((s, k) => {
+      const trust = s <= MAX_BUDGET * 60 || s < times[i][k];
+      if (trust) times[i][k] = s;
+      estimated[i][k] = !trust;
+    });
   });
 
   // 5. Score and rank.
-  const scored: ScoredVenue[] = picked.map((v, k) => {
-    const ts = people.map((_, i) => times[i][k]);
-    return { ...v, times: ts, estimated: people.map((_, i) => estimated[i][k]), ...scoreTimes(ts), open: openById.get(v.id) ?? "unknown" };
-  });
-  yield { type: "result", venues: rankVenues(scored, "fair"), limited };
+  yield result(
+    picked.map((v, k) => {
+      const ts = people.map((_, i) => Math.round(times[i][k]));
+      return {
+        ...v,
+        ...scoreTimes(ts),
+        times: ts,
+        estimated: people.map((_, i) => estimated[i][k]),
+        // Two minutes of tolerance: areas and exact times come from different calculations.
+        over: people.some((p, i) => p.maxMin != null && ts[i] > (p.maxMin + 2) * 60),
+        ...(info.get(v.id) ?? { open: "unknown", changesAt: null }),
+      };
+    }),
+  );
 }

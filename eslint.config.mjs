@@ -14,6 +14,9 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Generated / copied files
     "public/maplibre-gl-worker.mjs",
+    "public/mapbox-gl-rtl-text.js",
+    // The vendored UI kit is kept exactly as published
+    "public/ui/**",
     "playwright-report/**",
     "test-results/**",
   ]),

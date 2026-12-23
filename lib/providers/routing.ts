@@ -1,17 +1,21 @@
 import { z } from "zod";
-import { fetchJson } from "./http";
 import { buildOverpassQuery, photonTags, type OverpassElement, type VenueQuery } from "../engine/candidates";
-import type { TransitStop } from "../engine/zones";
+import { compactStops, type TransitStop } from "../engine/zones";
+import { decodeLine, encodeLine } from "../polyline";
 import type { RoutedMode } from "../search";
-import type { Area, LatLon } from "../types";
+import type { Area, LatLon, Route, RouteLeg } from "../types";
+import { endpoint, fetchJson, hedge, ProviderError } from "./http";
 
 // Each provider is one URL: point it at a self-hosted instance to scale.
-const VALHALLA = "https://valhalla1.openstreetmap.de";
-const TRANSITOUS = "https://api.transitous.org/api/v6/one-to-all";
-const OVERPASS = "https://overpass-api.de/api/interpreter";
-const PHOTON = "https://photon.komoot.io";
+const VALHALLA = endpoint("VALHALLA_URL", "https://valhalla1.openstreetmap.de");
+const TRANSITOUS = endpoint("TRANSITOUS_URL", "https://api.transitous.org");
+const PHOTON = endpoint("PHOTON_URL", "https://photon.komoot.io");
+/** Asked in this order: each one only when those before it are slow or down. */
+const OVERPASS = endpoint("OVERPASS_URLS", "https://overpass-api.de/api/interpreter,https://overpass.private.coffee/api/interpreter")
+  .split(",").map((u) => u.trim()).filter(Boolean);
 // The public Overpass server is sometimes minutes behind; past this we answer from Photon instead.
-const OVERPASS_BUDGET_S = 6;
+const OVERPASS_BUDGET_S = 7;
+const OVERPASS_HEDGE_MS = 2500;
 
 const COSTING: Record<RoutedMode, string> = { car: "auto", walk: "pedestrian", bike: "bicycle" };
 // Public Valhalla allows ~1 request/second per client.
@@ -71,16 +75,124 @@ export async function valhallaMatrix(sources: LatLon[], targets: LatLon[], mode:
 }
 
 const oneToAllSchema = z.object({
-  all: z.array(z.object({ place: z.object({ lat: z.number(), lon: z.number() }).loose(), duration: z.number() })),
+  all: z.array(z.object({ place: z.object({ lat: z.number(), lon: z.number() }), duration: z.number() })),
 });
 
 export async function transitousStops(origin: LatLon, departAt: string, maxMin: number): Promise<TransitStop[]> {
-  const u = new URL(TRANSITOUS);
+  const u = new URL(`${TRANSITOUS}/api/v6/one-to-all`);
   u.searchParams.set("one", `${origin.lat},${origin.lon}`);
   u.searchParams.set("time", departAt);
   u.searchParams.set("maxTravelTime", String(maxMin));
   const d = await fetchJson(u.toString(), oneToAllSchema, { provider: "transitous", gapMs: 500, timeoutMs: 15_000 });
-  return d.all.map((s) => ({ lat: s.place.lat, lon: s.place.lon, durationMin: s.duration }));
+  return compactStops(d.all.map((s) => ({ lat: s.place.lat, lon: s.place.lon, durationMin: s.duration })));
+}
+
+const routeSchema = z.object({
+  trip: z.object({
+    summary: z.object({ time: z.number(), length: z.number() }),
+    legs: z.array(z.object({ shape: z.string() })).min(1),
+  }),
+});
+
+/** One door-to-door route for car, walk or bike. */
+export async function valhallaRoute(from: LatLon, to: LatLon, mode: RoutedMode): Promise<Route> {
+  const d = await fetchJson(`${VALHALLA}/route`, routeSchema, {
+    provider: "valhalla",
+    gapMs: VALHALLA_GAP_MS,
+    method: "POST",
+    body: JSON.stringify({ locations: [from, to], costing: COSTING[mode], units: "kilometers", directions_type: "none" }),
+    headers: { "Content-Type": "application/json" },
+  });
+  const seconds = Math.round(d.trip.summary.time);
+  return {
+    seconds,
+    start: null,
+    end: null,
+    legs: [{
+      mode, seconds, metres: Math.round(d.trip.summary.length * 1000), line: d.trip.legs[0].shape,
+      from: "", to: "", start: null, end: null, route: null, headsign: null, colour: null, stops: null,
+    }],
+  };
+}
+
+const stopSchema = z.object({ name: z.string().nullish() });
+const legSchema = z.object({
+  mode: z.string(),
+  from: stopSchema,
+  to: stopSchema,
+  duration: z.number(),
+  startTime: z.string(),
+  endTime: z.string(),
+  distance: z.number().nullish(),
+  displayName: z.string().nullish(),
+  routeShortName: z.string().nullish(),
+  routeColor: z.string().nullish(),
+  headsign: z.string().nullish(),
+  intermediateStops: z.array(z.unknown()).nullish(),
+  legGeometry: z.object({ points: z.string(), precision: z.number().nullish() }).nullish(),
+});
+const itinerarySchema = z.object({ duration: z.number(), startTime: z.string(), endTime: z.string(), legs: z.array(legSchema) });
+const planSchema = z.object({ itineraries: z.array(itinerarySchema), direct: z.array(itinerarySchema).nullish() });
+
+/** MOTIS has two dozen modes; travellers care about these. */
+function legMode(mode: string): RouteLeg["mode"] {
+  if (mode === "WALK") return "walk";
+  if (mode === "BIKE") return "bike";
+  if (mode === "CAR") return "car";
+  if (/SUBWAY|METRO/.test(mode)) return "metro";
+  if (/TRAM/.test(mode)) return "tram";
+  if (/BUS|COACH/.test(mode)) return "bus";
+  if (/FERRY/.test(mode)) return "ferry";
+  if (/RAIL|SUBURBAN|LONG_DISTANCE/.test(mode)) return "rail";
+  return "other";
+}
+
+// The router names the two ends of a trip START and END.
+const stopName = (n: string | null | undefined) => (!n || n === "START" || n === "END" ? "" : n);
+
+function toRoute(it: z.infer<typeof itinerarySchema>): Route {
+  return {
+    seconds: it.duration,
+    start: it.startTime,
+    end: it.endTime,
+    legs: it.legs.map((l): RouteLeg => {
+      const g = l.legGeometry;
+      return {
+        mode: legMode(l.mode),
+        seconds: l.duration,
+        metres: l.distance != null ? Math.round(l.distance) : null,
+        line: !g ? "" : (g.precision ?? 6) === 6 ? g.points : encodeLine(decodeLine(g.points, g.precision ?? 6)),
+        from: stopName(l.from.name),
+        to: stopName(l.to.name),
+        start: l.startTime,
+        end: l.endTime,
+        route: l.displayName || l.routeShortName || null,
+        headsign: l.headsign || null,
+        colour: l.routeColor && /^[0-9a-f]{6}$/i.test(l.routeColor) ? `#${l.routeColor}` : null,
+        stops: l.intermediateStops ? l.intermediateStops.length + 1 : null,
+      };
+    }),
+  };
+}
+
+/** The transit trip that leaves last and still arrives by `arriveBy`; walking if that is no slower. */
+export async function transitousPlan(from: LatLon, to: LatLon, arriveBy: string): Promise<Route> {
+  const u = new URL(`${TRANSITOUS}/api/v6/plan`);
+  u.searchParams.set("fromPlace", `${from.lat},${from.lon}`);
+  u.searchParams.set("toPlace", `${to.lat},${to.lon}`);
+  u.searchParams.set("time", arriveBy);
+  u.searchParams.set("arriveBy", "true");
+  u.searchParams.set("numItineraries", "3");
+  const d = await fetchJson(u.toString(), planSchema, { provider: "transitous", gapMs: 500, timeoutMs: 15_000 });
+  const deadline = Date.parse(arriveBy) + 60_000;
+  const leaves = (it: { startTime: string }) => Date.parse(it.startTime);
+  const best = d.itineraries
+    .filter((it) => Date.parse(it.endTime) <= deadline)
+    .sort((a, b) => leaves(b) - leaves(a) || a.legs.length - b.legs.length)[0];
+  const walk = (d.direct ?? []).toSorted((a, b) => a.duration - b.duration)[0];
+  if (walk && (!best || walk.duration <= Date.parse(arriveBy) / 1000 - leaves(best) / 1000)) return toRoute(walk);
+  if (!best) throw new ProviderError("transitous", "no itinerary");
+  return toRoute(best);
 }
 
 const overpassSchema = z.object({
@@ -97,14 +209,18 @@ const overpassSchema = z.object({
 });
 
 async function overpassVenues(q: VenueQuery): Promise<OverpassElement[]> {
-  const d = await fetchJson(OVERPASS, overpassSchema, {
-    provider: "overpass",
-    gapMs: 500,
-    method: "POST",
-    body: new URLSearchParams({ data: buildOverpassQuery(q, OVERPASS_BUDGET_S) }),
-    timeoutMs: OVERPASS_BUDGET_S * 1000,
-  });
-  return d.elements;
+  const ask = (url: string) => async (signal: AbortSignal) => {
+    const d = await fetchJson(url, overpassSchema, {
+      provider: url,
+      gapMs: 500,
+      method: "POST",
+      body: new URLSearchParams({ data: buildOverpassQuery(q, OVERPASS_BUDGET_S) }),
+      timeoutMs: OVERPASS_BUDGET_S * 1000,
+      signal,
+    });
+    return d.elements;
+  };
+  return hedge(OVERPASS.map(ask), OVERPASS_HEDGE_MS);
 }
 
 const photonSchema = z.object({

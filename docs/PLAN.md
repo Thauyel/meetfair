@@ -46,7 +46,7 @@ Four jobs, in order:
 
 ### The signature: the arrival line
 
-Fairness is shown as one picture, used everywhere: every person's trip is a bar that **ends at the same moment**, the arrival. Where a bar starts is when that person leaves. Equal bars mean a fair place. It replaces four separate numbers, and it works in a result card, on the plan page and in the link preview.
+Fairness is shown as one picture, used everywhere: every person's trip is a bar that **ends at the same moment**, the arrival. Where a bar starts is when that person leaves. Equal bars mean a fair place. Drawn with the kit's segmented meter, it reads like a row on a departures board. It replaces four separate numbers, and it works in a result card, on the plan page and in the link preview.
 
 ## 3. Work packages
 
@@ -81,7 +81,7 @@ Fairness is shown as one picture, used everywhere: every person's trip is a bar 
 - **D2 Map that keeps up.** Fits on load, draggable starting points, hover links the list and the map, layers can be switched off.
 - **D3 A sensible first screen.** The map opens near the user, worked out from the browser's time zone with no location request, and address search is biased there.
 - **D4 "Pick for us"** for groups that cannot decide.
-- **D5 Visual identity.** One green with one meaning, *fair*. A person palette that never collides with it and is checked for colour blindness.
+- **D5 Visual identity: the [thauyel ui kit](https://thauyel.com/ui/).** One pixel monospace, enamel paper by day, carbon by night, amber for the one thing that matters, sage for what is fair. Its centrepiece is a departures board, which is exactly what this app produces, so **results are a departures board**. The kit's stylesheet, font and theme script are vendored unmodified; shadcn, Base UI, Tailwind, sonner, next-themes and the icon set are removed. The person palette is checked for colour blindness, and the map is recoloured to match.
 - **D6 Failure states.** Error boundary, not-found page, dead-stream detection and a timeout (F3).
 
 ### E. Together, without a server
@@ -108,6 +108,10 @@ Fairness is shown as one picture, used everywhere: every person's trip is a bar 
 - End-to-end tests for each job above, on desktop and mobile.
 - CI runs its checks in parallel.
 - README, architecture notes and this plan updated to what was really built.
+
+### Backend decision
+
+The backend stays stateless and is not restarted from zero: the search flow, the provider boundary and the tests are sound. What gets replaced is the geometry core (A1, A2, A4), the ranking inputs and the request format. What gets added is routing, itineraries, link expansion and time zones. No database: it would need accounts or abuse handling, and it would break the promise that a search lives only in its link.
 
 ## 4. Order of work
 

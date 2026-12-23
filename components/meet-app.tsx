@@ -1,132 +1,184 @@
 "use client";
 
-import { History, Loader2, MapPin, Plus, Search, X } from "lucide-react";
-import dynamic from "next/dynamic";
 import { useLocale, useTranslations } from "next-intl";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
-import { clearRecent, loadRecent, localNow, readNdjson, saveRecent, type Recent } from "@/lib/client";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "@/i18n/navigation";
+import {
+  clearRecent, homeFromTimeZone, loadFriends, loadGroup, loadRecent, newGroupId, removeFriend, saveFriend, saveGroup, saveRecent, type Recent,
+} from "@/lib/client";
 import { rankVenues } from "@/lib/engine/rank";
-import { decodeState, emptyPerson, encodeState, type AppState, type PersonDraft } from "@/lib/share-state";
-import { MAX_PEOPLE, MIN_PEOPLE, type Area, type LatLon, type SearchRequest } from "@/lib/types";
-import { PERSON_COLORS, RESULTS_SHOWN, shortLabel } from "@/lib/ui";
-import { reverseLabel } from "./location-input";
-import { PersonCard } from "./person-card";
-import { Results, SearchError, SearchProgress, type SearchView } from "./results";
-import { VenuePicker } from "./venue-picker";
+import { navigation } from "@/lib/leaving";
+import { encodePlan } from "@/lib/plan";
+import {
+  decodeRole, decodeState, emptyPerson, encodeState, hideExact, isReady, mergeReply, type AppState, type LinkRole, type PersonDraft,
+} from "@/lib/share-state";
+import { arrivalTime } from "@/lib/time";
+import { MAX_PEOPLE, type LatLon, type ScoredVenue } from "@/lib/types";
+import { RESULTS_SHOWN, shortLabel, venueName } from "@/lib/ui";
+import { addressOf } from "@/lib/venue";
+import { AskPanel } from "./ask-panel";
+import { toast } from "./bits";
+import { EditPanel } from "./edit-panel";
+import { coordinates, reverseLabel } from "./location-input";
+import { ResultsPanel } from "./results-panel";
+import { ShareDialog } from "./share-dialog";
+import { tripSeconds, type Trip } from "./trips";
+import { useRoutes, useSearch } from "./use-search";
 
-const MapView = dynamic(() => import("./map-view"), { ssr: false, loading: () => <Skeleton className="size-full rounded-none" /> });
+const MapView = lazy(() => import("./map-view"));
 
 let nextId = 0;
 const newId = () => `p${nextId++}`;
 
-export default function MeetApp() {
+type Panel = "edit" | "results" | "ask";
+type Start = { state: AppState; role: LinkRole; panel: Panel; group: string; mergedName: string | null; search: boolean; seed: string };
+
+/** Works out what the link that was opened means. */
+function start(): Start {
+  const search = window.location.search;
+  const role = decodeRole(search);
+  let state = decodeState(search);
+  let group = "", mergedName: string | null = null;
+  const mine = role.group ? loadGroup(role.group) : null;
+  if (mine) {
+    // This browser started the group: a friend's answer goes into the search it remembers.
+    group = role.group;
+    if (role.reply != null && state.people[role.reply]?.point) {
+      mergedName = state.people[role.reply].name;
+      state = mergeReply(mine, state, role.reply);
+    } else state = mine;
+  }
+  const asked = !mine && role.ask != null && !!state.people[role.ask] && !state.people[role.ask].point;
+  const sp = new URLSearchParams(search);
+  // Shared from another app (see share_target in the manifest).
+  const seed = sp.has("p") ? "" : [sp.get("url"), sp.get("text"), sp.get("title")].filter(Boolean).join(" ").slice(0, 300);
+  const search_ = !asked && role.reply == null && sp.has("p") && isReady(state);
+  return { state, role, group, mergedName, seed, search: search_, panel: asked ? "ask" : search_ ? "results" : "edit" };
+}
+
+export default function MeetApp({ intro, footer }: { intro: React.ReactNode; footer: React.ReactNode }) {
   const t = useTranslations();
   const locale = useLocale();
-  const [state, setState] = useState<AppState>(() => decodeState(window.location.search));
+  const router = useRouter();
+  const [begin] = useState(start);
+  const [state, setState] = useState<AppState>(begin.state);
   const [ids, setIds] = useState(() => state.people.map(newId));
-  // Opened from a shared link with everything filled in: search right away.
-  const [autoRun] = useState(
-    () => new URLSearchParams(window.location.search).has("p") && state.people.every((p) => p.point) && (state.categories.length > 0 || !!state.text.trim()),
-  );
-  const [view, setView] = useState<SearchView>(() => (autoRun ? { status: "running" } : { status: "idle" }));
-  const [zone, setZone] = useState<{ zone: Area; areas: (Area | null)[] } | null>(null);
+  const [panel, setPanel] = useState<Panel>(begin.panel);
+  const [group, setGroup] = useState(begin.group);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [hoverId, setHoverId] = useState<string | null>(null);
+  const [shown, setShown] = useState(RESULTS_SHOWN);
   const [pinFor, setPinFor] = useState<number | null>(null);
+  const [showAreas, setShowAreas] = useState(true);
   const [recent, setRecent] = useState<Recent[]>(loadRecent);
-  const ctl = useRef<AbortController | null>(null);
+  const [friends, setFriends] = useState<PersonDraft[]>(loadFriends);
+  const [home, setHome] = useState<LatLon | null>(null);
+  const [sharing, setSharing] = useState<"search" | "reply" | number | null>(null);
+  const { view, zone, searched, run, cancel, kept } = useSearch(begin.state);
+  const panelRef = useRef<HTMLDivElement>(null);
 
-  // The URL is the source of truth for sharing: keep it in step with the state.
+  const nameOf = useCallback((p: PersonDraft, i: number) => p.name.trim() || shortLabel(p.label) || t("people.person", { n: i + 1 }), [t]);
+  const asking = panel === "ask" && begin.role.ask != null ? begin.role.ask : null;
+
+  /** This page's address for a given state. */
+  const linkFor = useCallback((s: AppState, extra: Record<string, string> = {}) => {
+    const sp = new URLSearchParams(encodeState(s));
+    for (const [k, v] of Object.entries(extra)) if (v) sp.set(k, v);
+    return `${window.location.origin}/${locale}?${sp}`;
+  }, [locale]);
+
+  // The URL is the source of truth for sharing: keep it in step with the state. Slightly delayed, because browsers
+  // refuse history updates on every keystroke.
   useEffect(() => {
-    window.history.replaceState(null, "", `${window.location.pathname}?${encodeState(state)}`);
-  }, [state]);
+    navigation.leaving = false;
+    const id = setTimeout(() => {
+      if (navigation.leaving) return;
+      window.history.replaceState({ mf: panel }, "", linkFor(state, { g: group || (asking != null ? begin.role.group : ""), ask: asking != null ? String(asking) : "" }));
+    }, 200);
+    return () => clearTimeout(id);
+  }, [state, panel, group, asking, linkFor, begin]);
+
+  // Remember a search friends were asked about, and pick up answers that arrive in another tab.
+  useEffect(() => {
+    if (group) saveGroup(group, state);
+  }, [group, state]);
+  useEffect(() => {
+    if (!group) return;
+    const onStorage = (e: StorageEvent) => {
+      const theirs = e.key === "meetfair:groups" ? loadGroup(group) : null;
+      if (!theirs) return;
+      setState((s) => (encodeState(s) === encodeState(theirs) ? s : theirs));
+      setIds((x) => theirs.people.map((_, i) => x[i] ?? newId()));
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, [group]);
+
+  // The browser's back button leads from the results to the form, like the button in the panel.
+  const pushed = useRef(false);
+  useEffect(() => {
+    const onPop = (e: PopStateEvent) => {
+      pushed.current = false;
+      if (e.state?.mf === "results" || e.state?.mf === "edit") setPanel(e.state.mf);
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+
+  useEffect(() => {
+    void homeFromTimeZone().then(setHome);
+  }, []);
+
+  const search = useCallback((s: AppState) => {
+    setSelectedId(null);
+    setHoverId(null);
+    setPinFor(null);
+    setShown(RESULTS_SHOWN);
+    void run(s, () => setRecent(saveRecent(s)));
+  }, [run]);
+
+  // Once: a shared link opens straight into its results; a friend's answer is announced.
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    // A microtask later, so the first paint shows the panel before anything moves.
+    queueMicrotask(() => {
+      if (begin.search && !kept) search(begin.state);
+      if (begin.mergedName != null) toast(t("ask.merged", { name: begin.mergedName || t("ask.someone") }));
+    });
+  }, [begin, kept, search, t]);
+
+  function startSearch(s: AppState) {
+    if (panel !== "results") {
+      window.history.replaceState({ mf: "edit" }, "", linkFor(s, { g: group }));
+      window.history.pushState({ mf: "results" }, "", linkFor(s, { g: group }));
+      pushed.current = true;
+    }
+    setPanel("results");
+    panelRef.current?.scrollTo({ top: 0 });
+    window.scrollTo({ top: 0 });
+    search(s);
+  }
+
+  function edit() {
+    if (view.status === "running") cancel();
+    if (pushed.current) window.history.back();
+    else setPanel("edit");
+  }
 
   const patch = (p: Partial<AppState>) => setState((s) => ({ ...s, ...p }));
   const setPerson = (i: number, p: PersonDraft) => setState((s) => ({ ...s, people: s.people.map((x, j) => (j === i ? p : x)) }));
 
-  const names = state.people.map((p, i) => (p.label ? `${i + 1}. ${shortLabel(p.label)}` : t("people.person", { n: i + 1 })));
-  const missingPlace = state.people.some((p) => !p.point);
-  const missingWhat = state.categories.length === 0 && !state.text.trim();
-
-  /** Network part of a search. Every state update happens after an await, so it can start from an effect. */
-  const fetchSearch = useCallback(async (s: AppState) => {
-    ctl.current?.abort();
-    const c = new AbortController();
-    ctl.current = c;
-    const req: SearchRequest = {
-      people: s.people.map((p) => ({ label: p.label.slice(0, 80), mode: p.mode, point: p.point as LatLon })),
-      departAt: (s.time ? new Date(s.time) : new Date()).toISOString(),
-      localTime: s.time || localNow(),
-      categories: s.categories,
-      text: s.text.trim(),
-      filters: s.filters,
-    };
-    try {
-      const res = await fetch("/api/search", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(req),
-        signal: c.signal,
-      });
-      if (!res.ok) {
-        const body = await res.json().catch(() => null);
-        return setView({ status: "error", code: body?.code ?? "internal" });
-      }
-      let meta = { budgetMin: 0, farApart: false, estimatedPeople: [] as number[] };
-      await readNdjson(res, (e) => {
-        if (e.type === "stage") setView({ status: "running", stage: e.stage });
-        else if (e.type === "zone") {
-          meta = { budgetMin: e.budgetMin, farApart: e.farApart, estimatedPeople: e.estimatedPeople };
-          setZone({ zone: e.zone, areas: e.areas });
-        } else if (e.type === "result") {
-          setView({ status: "done", venues: e.venues, limited: e.limited, ...meta });
-          setRecent(saveRecent({ query: encodeState(s), summary: s.people.map((p) => shortLabel(p.label)).join(" · "), at: Date.now() }));
-        } else if (e.type === "error") setView({ status: "error", code: e.code });
-      });
-    } catch (e) {
-      if ((e as Error)?.name !== "AbortError") setView({ status: "error", code: "network" });
-    }
-  }, []);
-
-  function runSearch(s: AppState) {
-    setView({ status: "running" });
-    setZone(null);
-    setSelectedId(null);
+  async function placeOnMap(i: number, point: LatLon) {
     setPinFor(null);
-    void fetchSearch(s);
-  }
-
-  // A shared link opens straight into its results (view starts as "running" for it, see autoRun).
-  const autoRan = useRef(false);
-  useEffect(() => {
-    if (autoRan.current || !autoRun) return;
-    autoRan.current = true;
-    void fetchSearch(state);
-  }, [autoRun, fetchSearch, state]);
-
-  const ranked = useMemo(
-    () => (view.status === "done" ? rankVenues(view.venues, state.sort).slice(0, RESULTS_SHOWN) : []),
-    [view, state.sort],
-  );
-
-  function selectVenue(id: string) {
-    setSelectedId(id);
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    document.getElementById(`venue-${id}`)?.scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" });
-  }
-
-  async function pickOnMap(point: LatLon) {
-    const i = pinFor;
-    if (i == null) return;
-    setPinFor(null);
-    setPerson(i, { ...state.people[i], label: t("location.pinned"), point });
+    setPerson(i, { ...state.people[i], label: coordinates(point), point });
     const label = await reverseLabel(point, locale);
-    setState((s) => ({ ...s, people: s.people.map((p, j) => (j === i && p.point === point ? { ...p, label } : p)) }));
+    if (label) setState((s) => ({ ...s, people: s.people.map((p, j) => (j === i && p.point === point ? { ...p, label } : p)) }));
   }
 
-  function addPerson() {
-    setState((s) => ({ ...s, people: [...s.people, emptyPerson()] }));
+  function addPerson(p: PersonDraft = emptyPerson(state.people.at(-1)?.mode)) {
+    setState((s) => ({ ...s, people: [...s.people, p] }));
     setIds((x) => [...x, newId()]);
   }
 
@@ -136,128 +188,189 @@ export default function MeetApp() {
     setPinFor(null);
   }
 
-  function restore(r: Recent) {
-    const s = decodeState(r.query);
-    setState(s);
-    setIds(s.people.map(newId));
-    void runSearch(s);
+  function seatFriend(f: PersonDraft) {
+    const free = state.people.findIndex((p) => !p.point && !p.name);
+    if (free >= 0) setPerson(free, f);
+    else if (state.people.length < MAX_PEOPLE) addPerson(f);
   }
 
-  const mapPeople = state.people.map((p, i) => ({ point: p.point, color: PERSON_COLORS[i], name: names[i] }));
-  const resultPeople = state.people.map((p, i) => ({ name: names[i], color: PERSON_COLORS[i], mode: p.mode, point: p.point as LatLon }));
-  // Bias autocomplete towards someone already placed: friends usually live in the same city.
-  const bias = state.people.find((p) => p.point)?.point ?? undefined;
+  function restore(r: Recent) {
+    // A meeting time in the past is not what anyone wants to search for again.
+    const s = { ...decodeState(r.query), time: "" };
+    setState(s);
+    setIds(s.people.map(newId));
+    startSearch(s);
+  }
+
+  function ask(i: number) {
+    if (!group) setGroup(newGroupId());
+    setSharing(i);
+  }
+
+  // Results belong to what was searched, not to edits made since.
+  const inResults = panel === "results" && searched != null;
+  const shownPeople = inResults ? searched.people : state.people;
+  const result = view.status === "done" ? view.result : null;
+  const ranked = useMemo(() => (result ? rankVenues(result.venues, state.sort) : []), [result, state.sort]);
+  const selected = inResults ? (ranked.find((v) => v.id === selectedId) ?? null) : null;
+  const at = useMemo(() => (selected && result ? arrivalTime(result.at, result.planned, selected.max) : null), [selected, result]);
+  const routes = useRoutes(selected, selected && searched ? searched.people : null, at);
+
+  // Name the neighbourhood of the best place: "around Kreuzberg" says more than a number.
+  const best = ranked[0]?.point;
+  const [quarter, setQuarter] = useState<{ at: LatLon; name: string | null } | null>(null);
+  useEffect(() => {
+    if (!best) return;
+    let live = true;
+    void reverseLabel(best, locale, true).then((name) => live && setQuarter({ at: best, name }));
+    return () => {
+      live = false;
+    };
+  }, [best, locale]);
+
+  const names = shownPeople.map(nameOf);
+  const mapPeople = useMemo(() => shownPeople.map((p, i) => ({ point: p.point, name: nameOf(p, i) })), [shownPeople, nameOf]);
+  const spots = useMemo(
+    () => (inResults ? ranked.slice(0, shown).map((v, i) => ({ id: v.id, point: v.point, text: String(i + 1), off: v.over || v.open === "closed", name: t("map.venuePin", { rank: i + 1, name: venueName(v, locale) || t(`category.${v.category}`) }) })) : []),
+    [inResults, ranked, shown, t, locale],
+  );
+  const mapRoutes = useMemo(() => routes.map((r) => r ?? null), [routes]);
+  // Bias autocomplete towards someone already placed (friends usually live in the same city), else to the user's own region.
+  const bias = state.people.find((p) => p.point)?.point ?? home ?? undefined;
+
+  function pin(i: number) {
+    setPinFor(pinFor === i ? null : i);
+    if (pinFor !== i) window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function makePlan(v: ScoredVenue, trips: Trip[], when: Date) {
+    if (!searched || !result) return;
+    const query = encodePlan({
+      name: venueName(v, locale) || t(`category.${v.category}`),
+      category: v.category,
+      point: v.point,
+      address: addressOf(v.tags),
+      at: when,
+      timeZone: result.timeZone,
+      note: "",
+      people: searched.people.map((p, i) => ({ ...p, name: nameOf(p, i), seconds: tripSeconds(trips[i], when), estimated: trips[i].estimated && !trips[i].route })),
+    });
+    router.push(`/plan?${query}`);
+  }
+
+  const seat = typeof sharing === "number" ? sharing : null;
+  const hidden = (s: AppState, hide: boolean): AppState => (hide ? { ...s, people: s.people.map(hideExact) } : s);
 
   return (
-    <div className="flex flex-1 flex-col lg:grid lg:min-h-0 lg:grid-cols-[minmax(380px,440px)_1fr]">
-      <div className="sticky top-0 z-10 h-[38svh] border-b lg:order-2 lg:h-auto lg:border-b-0 lg:border-s">
-        <MapView
-          people={mapPeople}
-          zone={zone?.zone ?? null}
-          areas={zone?.areas ?? []}
-          venues={ranked}
-          selectedId={selectedId}
-          onSelect={selectVenue}
-          pinFor={pinFor}
-          onPick={pickOnMap}
-        />
+    <>
+      <div className={`mf-map${pinFor != null ? " pinning" : ""}`}>
+        <Suspense fallback={<div className="tb-skel" style={{ height: "100%" }} />}>
+          <MapView
+            people={mapPeople}
+            spots={spots}
+            zone={inResults ? (zone?.zone ?? null) : null}
+            areas={inResults ? zone?.areas : undefined}
+            showAreas={showAreas && !selected}
+            routes={mapRoutes}
+            selectedId={selected?.id ?? null}
+            hoverId={hoverId}
+            home={home}
+            pinning={pinFor != null}
+            onSelect={setSelectedId}
+            onHover={setHoverId}
+            onPick={(point) => pinFor != null && void placeOnMap(pinFor, point)}
+            onMove={inResults ? undefined : (i, point) => void placeOnMap(i, point)}
+          />
+        </Suspense>
         {pinFor != null && (
-          <div className="absolute inset-x-2 top-2 z-10 flex items-center justify-between gap-2 rounded-lg bg-foreground px-3 py-2 text-sm text-background shadow-lg lg:inset-x-auto lg:start-2" role="status">
-            <span className="flex items-center gap-1.5">
-              <MapPin className="size-4" aria-hidden /> {t("location.pinActive", { name: names[pinFor] })}
-            </span>
-            <button type="button" onClick={() => setPinFor(null)} aria-label={t("location.cancelPin")} className="rounded p-0.5 hover:bg-background/20">
-              <X className="size-4" />
-            </button>
+          <div className="mf-mapnote" role="status">
+            <span>{t("location.pinActive", { name: names[pinFor] })}</span>
+            <button type="button" className="tb-btn sm" onClick={() => setPinFor(null)}>{t("location.cancelPin")}</button>
+          </div>
+        )}
+        {inResults && zone && !selected && (
+          <div className="mf-legend">
+            <button type="button" className="tb-btn sm" aria-pressed={showAreas} onClick={() => setShowAreas(!showAreas)}>{t("map.areas")}</button>
           </div>
         )}
       </div>
 
-      <div className="relative space-y-6 p-4 lg:order-1 lg:overflow-y-auto">
-        <section aria-labelledby="people-title" className="space-y-2">
-          <h2 id="people-title" className="text-sm font-semibold">{t("people.title")}</h2>
-          <ol className="space-y-2">
-            {state.people.map((p, i) => (
-              <PersonCard
-                key={ids[i]}
-                person={p}
-                name={t("people.person", { n: i + 1 })}
-                color={PERSON_COLORS[i]}
-                bias={bias}
-                canRemove={state.people.length > MIN_PEOPLE}
-                pinActive={pinFor === i}
-                onChange={(np) => setPerson(i, np)}
-                onRemove={() => removePerson(i)}
-                onPinToggle={() => {
-                  setPinFor(pinFor === i ? null : i);
-                  if (pinFor !== i && window.innerWidth < 1024) window.scrollTo({ top: 0, behavior: "smooth" });
-                }}
-              />
-            ))}
-          </ol>
-          {state.people.length < MAX_PEOPLE ? (
-            <Button variant="outline" size="sm" onClick={addPerson}>
-              <Plus /> {t("people.add")}
-            </Button>
-          ) : (
-            <p className="text-xs text-muted-foreground">{t("people.max", { max: MAX_PEOPLE })}</p>
-          )}
-        </section>
-
-        <VenuePicker categories={state.categories} text={state.text} filters={state.filters} time={state.time} onChange={patch} />
-
-        <div className="space-y-1.5">
-          <Button
-            size="lg"
-            className="h-11 w-full text-base"
-            disabled={missingPlace || missingWhat || view.status === "running"}
-            onClick={() => runSearch(state)}
-          >
-            {view.status === "running" ? <Loader2 className="animate-spin" /> : <Search />}
-            {view.status === "running" ? t("search.searching") : t("search.button")}
-          </Button>
-          {(missingPlace || missingWhat) && (
-            <p className="text-center text-xs text-muted-foreground">{missingPlace ? t("search.needPeople") : t("search.needWhat")}</p>
-          )}
-        </div>
-
-        {view.status === "running" && <SearchProgress stage={view.stage} />}
-        {view.status === "error" && <SearchError code={view.code} onRetry={() => runSearch(state)} />}
-        {view.status === "done" && (
-          <Results
+      <div className="mf-panel" ref={panelRef}>
+        {panel === "ask" && asking != null ? (
+          <AskPanel
+            person={state.people[asking]}
+            index={asking}
+            others={state.people.filter((p, i) => i !== asking && p.name).map((p) => p.name)}
+            bias={bias}
+            pinActive={pinFor === asking}
+            onChange={(p) => setPerson(asking, p)}
+            onPinToggle={() => pin(asking)}
+            onSend={() => setSharing("reply")}
+            onSkip={() => setPanel("edit")}
+          />
+        ) : inResults ? (
+          <ResultsPanel
             view={view}
-            ranked={ranked}
-            people={resultPeople}
+            searched={searched}
+            names={names}
             sort={state.sort}
+            ranked={ranked}
+            selected={selected}
+            routes={routes}
+            hoverId={hoverId}
+            shown={shown}
+            quarter={quarter && quarter.at === best ? quarter.name : null}
+            onMore={() => setShown((n) => n + RESULTS_SHOWN)}
             onSort={(sort) => patch({ sort })}
-            selectedId={selectedId}
-            onSelect={selectVenue}
-            usedTagFilters={state.filters.some((f) => f !== "open")}
+            onSelect={setSelectedId}
+            onHover={setHoverId}
+            onEdit={edit}
+            onRetry={() => search(searched)}
+            onShare={() => setSharing("search")}
+            onPlan={makePlan}
+          />
+        ) : (
+          <EditPanel
+            state={state}
+            ids={ids}
+            intro={intro}
+            friends={friends}
+            recent={recent}
+            pinFor={pinFor}
+            bias={bias}
+            seed={begin.seed || undefined}
+            hasResults={view.status === "done"}
+            onPatch={patch}
+            onPerson={setPerson}
+            onAdd={() => addPerson()}
+            onRemove={removePerson}
+            onPin={pin}
+            onAsk={ask}
+            onSaveFriend={(p) => {
+              setFriends(saveFriend(p));
+              toast(t("people.savedToast", { name: p.name }));
+            }}
+            onForgetFriend={(name) => setFriends(removeFriend(name))}
+            onUseFriend={seatFriend}
+            onRestore={restore}
+            onClearRecent={() => (clearRecent(), setRecent([]))}
+            onSearch={() => startSearch(state)}
+            onBack={() => setPanel("results")}
           />
         )}
-
-        {recent.length > 0 && view.status !== "running" && (
-          <section aria-labelledby="recent-title" className="space-y-2">
-            <div className="flex items-center justify-between">
-              <h2 id="recent-title" className="flex items-center gap-1.5 text-sm font-semibold">
-                <History className="size-4" aria-hidden /> {t("recent.title")}
-              </h2>
-              <Button variant="ghost" size="xs" onClick={() => (clearRecent(), setRecent([]))}>
-                {t("recent.clear")}
-              </Button>
-            </div>
-            <ul className="space-y-1">
-              {recent.map((r) => (
-                <li key={r.query}>
-                  <button type="button" onClick={() => restore(r)} className="w-full truncate rounded-md px-2 py-1.5 text-start text-sm hover:bg-muted">
-                    {r.summary || "…"}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
+        {footer}
       </div>
-    </div>
+
+      {sharing === "search" && searched && (
+        <ShareDialog title={t("share.title")} hint={t("share.hint")} link={(hide) => linkFor(hidden({ ...searched, sort: state.sort }, hide))} onClose={() => setSharing(null)} />
+      )}
+      {sharing === "reply" && asking != null && (
+        <ShareDialog title={t("ask.sendTitle")} hint={t("ask.sendHint")} link={(hide) => linkFor({ ...state, people: state.people.map((p, i) => (hide && i === asking ? hideExact(p) : p)) }, { g: begin.role.group, reply: String(asking) })} onClose={() => setSharing(null)} />
+      )}
+      {seat != null && state.people[seat] && (
+        <ShareDialog title={t("ask.shareTitle", { name: nameOf(state.people[seat], seat) })} hint={t("ask.shareHint")} text={t("ask.shareText")} canHide={state.people.some((p) => p.point)}
+          link={(hide) => linkFor(hidden(state, hide), { g: group, ask: String(seat) })} onClose={() => setSharing(null)} />
+      )}
+    </>
   );
 }

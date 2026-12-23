@@ -1,27 +1,35 @@
-import { circle } from "@turf/turf";
-import { estimateSeconds, SPEED } from "../geo";
+import { transitSeconds } from "../engine/transit";
+import { estimatedArea, type TransitStop } from "../engine/zones";
+import { estimateSeconds } from "../geo";
 import type { OverpassElement } from "../engine/candidates";
+import { encodeLine } from "../polyline";
 import type { Providers } from "../search";
-import type { Area } from "../types";
+import type { LatLon, Mode, Route, RouteLeg } from "../types";
 import type { Place } from "./geocoding";
 
 const KINDS: Record<string, string>[] = [
-  { amenity: "cafe" },
-  { amenity: "restaurant", cuisine: "sushi" },
-  { amenity: "bar" },
-  { leisure: "park" },
+  { amenity: "cafe", cuisine: "coffee_shop;cake", internet_access: "wlan", website: "https://example.org/cafe", phone: "+1 555 0100" },
+  { amenity: "restaurant", cuisine: "sushi", "addr:street": "Mock Street", "addr:housenumber": "12", wheelchair: "yes" },
+  { amenity: "bar", outdoor_seating: "yes" },
+  { leisure: "park", dog: "leashed" },
 ];
+const HOURS = ["Mo-Su 08:00-23:00", "Mo-Su 00:00-24:00", "Mo-Su 10:00-12:00", ""];
+
+/** Two lines crossing at the origin, a stop every 3 minutes. */
+const mockStops = (origin: LatLon): TransitStop[] =>
+  Array.from({ length: 80 }, (_, i) => {
+    const n = Math.floor(i / 4) + 1;
+    const [dLat, dLon] = [[0, 1], [0, -1], [1, 0], [-1, 0]][i % 4];
+    return { lat: origin.lat + 0.006 * n * dLat, lon: origin.lon + 0.008 * n * dLon, durationMin: 3 * n };
+  });
 
 /** Deterministic stand-ins for the public services, shaped like the real responses. */
 export const mockProviders: Providers = {
   async isochrones(origin, mode, budgets) {
-    return budgets.map(
-      (b) => circle([origin.lon, origin.lat], (b * 60 * SPEED[mode]) / 1300, { steps: 32 }) as Area,
-    );
+    return budgets.map((b) => estimatedArea(origin, mode, b));
   },
   async transitStops(origin) {
-    // A line of stops heading east, 3 minutes apart.
-    return Array.from({ length: 10 }, (_, i) => ({ lat: origin.lat, lon: origin.lon + 0.01 * (i + 1), durationMin: 3 * (i + 1) }));
+    return mockStops(origin);
   },
   async venues(q) {
     const [w, s, e, n] = q.bbox;
@@ -30,13 +38,15 @@ export const mockProviders: Providers = {
     for (let i = 1; i < 6; i++) {
       for (let j = 1; j < 6; j++) {
         const kind = KINDS[(i + j) % KINDS.length];
+        const hours = HOURS[id % HOURS.length];
         out.push({
           type: "node",
-          id: id++,
+          id,
           lat: s + ((n - s) * i) / 6,
           lon: w + ((e - w) * j) / 6,
-          tags: { ...kind, name: `Mock ${kind.amenity ?? kind.leisure} ${id - 1}`, opening_hours: id % 3 ? "Mo-Su 08:00-23:00" : "Mo-Fr 09:00-12:00" },
+          tags: { ...kind, name: `Mock ${kind.amenity ?? kind.leisure} ${id}`, ...(hours ? { opening_hours: hours } : {}) },
         });
+        id++;
       }
     }
     return { elements: out, limited: false };
@@ -46,6 +56,23 @@ export const mockProviders: Providers = {
   },
 };
 
+export function mockRoute(from: LatLon, to: LatLon, mode: Mode, arriveBy: string): Route {
+  const seconds = Math.max(60, Math.round(mode === "transit" ? transitSeconds(from, mockStops(from), [to])[0] : estimateSeconds(from, to, mode)));
+  const corner = [to.lon, from.lat];
+  const base = { metres: null, from: "", to: "", start: null, end: null, route: null, headsign: null, colour: null, stops: null };
+  if (mode !== "transit") {
+    return { seconds, start: null, end: null, legs: [{ ...base, mode, seconds, metres: 4200, line: encodeLine([[from.lon, from.lat], corner, [to.lon, to.lat]]) }] };
+  }
+  const end = Date.parse(arriveBy);
+  const t = (share: number) => new Date(end - seconds * 1000 * (1 - share)).toISOString();
+  const legs: RouteLeg[] = [
+    { ...base, mode: "walk", seconds: Math.round(seconds * 0.2), metres: 350, line: encodeLine([[from.lon, from.lat], [from.lon, from.lat]]), to: "Mock Square", start: t(0), end: t(0.2) },
+    { ...base, mode: "metro", seconds: Math.round(seconds * 0.6), line: encodeLine([[from.lon, from.lat], corner]), from: "Mock Square", to: "Mock Park", start: t(0.2), end: t(0.8), route: "M2", headsign: "Mock Airport", colour: "#009640", stops: 6 },
+    { ...base, mode: "walk", seconds: Math.round(seconds * 0.2), metres: 300, line: encodeLine([corner, [to.lon, to.lat]]), from: "Mock Park", start: t(0.8), end: t(1) },
+  ];
+  return { seconds, start: t(0), end: t(1), legs };
+}
+
 export function mockPlaces(q: string): Place[] {
   const base = { lat: 41.0369, lon: 28.985 };
   return [0, 1, 2].map((i) => ({
@@ -54,4 +81,3 @@ export function mockPlaces(q: string): Place[] {
     point: { lat: base.lat + i * 0.02, lon: base.lon + i * 0.03 },
   }));
 }
-

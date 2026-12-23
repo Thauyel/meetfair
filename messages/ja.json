@@ -1,36 +1,45 @@
 {
   "meta": {
     "title": "meetfair · みんなに公平な待ち合わせ場所",
-    "description": "グループの誰も移動に時間がかかりすぎない、カフェ・レストラン・公園を見つけましょう。車、徒歩、自転車、公共交通機関に対応。"
+    "description": "車、徒歩、自転車、公共交通のどれでも、グループの誰かだけが長く移動しなくて済むカフェ、レストラン、公園を探せます。"
   },
   "header": {
     "tagline": "みんなに公平な待ち合わせ場所",
     "language": "言語",
-    "theme": "テーマ",
-    "system": "システム",
+    "themeNow": "テーマ：{theme}。テーマを変更",
+    "auto": "自動",
     "light": "ライト",
     "dark": "ダーク"
   },
+  "intro": "全員の出発地と移動手段を入れると、誰か一人だけが長く移動しなくて済む場所と、それぞれの出発時刻がわかります。",
   "people": {
     "title": "誰が来ますか？",
+    "count": "{count, plural, other {#人}}",
     "person": "{n}人目",
+    "name": "{name}の名前",
     "remove": "{name}を削除",
     "add": "人を追加",
-    "max": "最大{max}人まで"
+    "max": "最大{max}人まで",
+    "save": "{name}をこの端末に記憶",
+    "saved": "{name}をこの端末に記憶しました",
+    "savedToast": "{name}をこの端末に記憶しました",
+    "forget": "{name}を忘れる"
   },
   "location": {
-    "placeholder": "住所、場所、地図リンク、または緯度, 経度",
+    "placeholder": "住所、場所、地図のリンク",
     "inputLabel": "{name}の出発地",
+    "suggestions": "候補",
     "gps": "現在地を使う",
     "pin": "地図で選ぶ",
     "pinActive": "地図をタップして{name}の場所を指定",
-    "cancelPin": "地図での選択をキャンセル",
+    "cancelPin": "キャンセル",
     "locating": "場所を検索中…",
     "gpsDenied": "位置情報の許可が拒否されました",
     "gpsFailed": "現在地を取得できませんでした",
     "noResults": "一致する結果がありません",
-    "linkUnreadable": "このリンクを読み取れませんでした。座標か地図の完全なリンクを貼り付けてください（短縮リンクは使えません）。",
-    "pinned": "指定したピン",
+    "searchFailed": "住所検索が応答しません。もう一度試すか、地図で選んでください。",
+    "pickOne": "場所がわかるように、リストから選んでください。",
+    "linkUnreadable": "リンクを読み取れませんでした。座標か地図の完全なリンクを貼り付けてください。",
     "clear": "クリア"
   },
   "mode": {
@@ -40,15 +49,43 @@
     "bike": "自転車",
     "transit": "公共交通"
   },
+  "limit": {
+    "label": "{name}の移動時間の上限",
+    "none": "上限なし",
+    "max": "最大{min}分"
+  },
   "venue": {
     "title": "どこへ？",
+    "more": "もっと見る…",
     "search": "または検索：寿司、ボードゲーム…",
     "searchLabel": "名前や料理の種類で場所を検索",
-    "filters": "フィルター",
+    "filters": "必須条件",
     "open": "その時間に営業中",
     "wheelchair": "車いす対応",
     "outdoor": "屋外席",
-    "vegetarian": "ベジタリアン"
+    "vegetarian": "ベジタリアン",
+    "vegan": "ヴィーガン",
+    "halal": "ハラール",
+    "wifi": "Wi-Fi",
+    "dogs": "犬同伴可",
+    "website": "ウェブサイト",
+    "menu": "メニュー",
+    "osm": "OpenStreetMapで詳細を見る"
+  },
+  "fact": {
+    "wheelchair": "車いす対応",
+    "wheelchairLimited": "車椅子で一部利用可",
+    "wheelchairNo": "車椅子では利用不可",
+    "outdoor": "屋外席",
+    "wifi": "Wi-Fi",
+    "dogs": "犬同伴可",
+    "vegetarian": "ベジタリアン",
+    "vegan": "ヴィーガン",
+    "halal": "ハラール",
+    "glutenFree": "グルテンフリー",
+    "takeaway": "テイクアウト",
+    "reservation": "要予約",
+    "fee": "入場有料"
   },
   "category": {
     "cafe": "カフェ",
@@ -59,17 +96,30 @@
     "park": "公園",
     "museum": "博物館・美術館",
     "cinema": "映画館・劇場",
+    "library": "図書館・コワーキング",
+    "shopping": "ショッピング",
+    "fun": "ゲーム・娯楽",
+    "sport": "スポーツ",
+    "playground": "遊び場",
+    "viewpoint": "展望・ビーチ",
     "other": "場所"
   },
   "time": {
     "title": "いつ？",
     "now": "今すぐ",
-    "pick": "時間を選ぶ",
-    "label": "待ち合わせの日時"
+    "tonight": "今夜19:00",
+    "tomorrow": "明日19:00",
+    "label": "待ち合わせの日時",
+    "nowHint": "全員が今すぐ出発します。",
+    "arriveHint": "この時刻に全員が到着します（待ち合わせ場所の現地時間）。"
   },
   "search": {
     "button": "公平な場所を探す",
     "searching": "検索中…",
+    "cancel": "停止",
+    "edit": "編集",
+    "editing": "検索条件を変更中",
+    "back": "結果",
     "needPeople": "全員の出発地を追加してください",
     "needWhat": "カテゴリーを選ぶか、探しているものを入力してください",
     "stage": {
@@ -80,41 +130,136 @@
     }
   },
   "results": {
-    "title": "おすすめの場所",
+    "title": "一番良い場所までの最長移動時間",
+    "within": "{place}の近くで会えば、これより長く移動する人はいません。",
+    "withinPlain": "これより長く移動する人はいません。",
     "count": "{count, plural, =0 {場所が見つかりませんでした} other {#件の場所が見つかりました}}",
-    "sort": {
-      "fair": "最長移動が最短",
-      "equal": "最も均等",
-      "total": "合計時間が最短"
+    "col": {
+      "rank": "順位",
+      "place": "場所",
+      "longest": "最長",
+      "fair": "公平さ"
     },
-    "none": "全員が集まれる場所が見つかりませんでした。別のカテゴリーを試すか、フィルターを減らしてください。",
-    "budget": "全員が約{min}分以内にこれらの場所へ行けます。",
-    "farApart": "お互いが離れているため、これらの場所は共通の移動時間範囲ではなく、グループの中間付近にあります。",
-    "estimated": "経路サービスが応答しなかったため、{names}の移動時間はおおよその見積もりです。",
-    "limited": "現在、場所の詳細情報が限られているため、一部のフィルターを確認できませんでした。",
-    "transitNote": "公共交通の所要時間は無料のコミュニティデータを使用しています。対応範囲は都市によって異なります。",
-    "longest": "最長移動：{time}",
-    "fair": "公平",
+    "sortLabel": "並べ替え",
+    "sort": {
+      "fair": "最も公平",
+      "equal": "最も均等",
+      "total": "移動が最少"
+    },
+    "sortHint": {
+      "fair": "最長の移動が短い順",
+      "equal": "移動時間の差が小さい順",
+      "total": "全員の合計移動時間が短い順"
+    },
+    "level": {
+      "great": "とても公平",
+      "good": "公平",
+      "uneven": "やや偏り",
+      "lopsided": "偏り大"
+    },
+    "score": "公平さ {score}/100",
+    "pick": "おまかせで選ぶ",
+    "more": "{count, plural, other {あと#件表示}}",
+    "whyEqual": "全員の移動時間は約{time}です。",
+    "whySpread": "移動時間は{least}から{most}です。",
+    "overLimit": "誰かの上限を超えます",
     "open": "営業中",
+    "openUntil": "{time}まで営業",
+    "opensAt": "{time}開店",
     "closed": "営業時間外",
-    "hoursUnknown": "営業時間不明",
-    "directions": "経路",
-    "directionsFor": "{name}の経路",
-    "unreachable": "経路なし",
+    "noneTitle": "見つかりませんでした",
+    "none": "全員が集まれる場所が見つかりませんでした。別のカテゴリーを試すか、条件を減らしてください。",
+    "farApart": "互いに離れているため、共通の範囲ではなく、最長の移動が最も短くなる地域の場所を表示しています。",
+    "limitsBroken": "全員の上限に合う場所はありません。最も近い候補を表示しています。",
+    "estimated": "経路サービスが応答しなかったため、{names}の移動時間はおおよその見積もりです。",
+    "limited": "営業時間と詳細は現在取得できません。",
+    "limitedFilters": "場所の詳細を現在取得できないため、一部の条件を確認できませんでした。",
+    "timeZone": "時刻は待ち合わせ場所の現地時間です（{zone}）。",
+    "failed": "うまくいきませんでした",
     "retry": "再試行",
+    "startOver": "最初からやり直す",
     "error": {
       "bad_request": "検索内容に無効な点がありました。出発地を確認してください。",
       "too_far": "お互いが離れすぎています（{km} km以上）。",
       "providers_down": "地図サービスが混み合っています。1分後にもう一度お試しください。",
+      "timeout": "地図サービスの応答に時間がかかりすぎました。もう一度試すと成功することがよくあります。",
+      "busy": "短時間に検索が多すぎます。1分ほどお待ちください。",
       "internal": "問題が発生しました。もう一度お試しください。",
       "network": "サーバーに接続できません。接続を確認してください。"
     }
   },
+  "trip": {
+    "leave": "出発",
+    "arrive": "全員到着 {time}",
+    "estimate": "おおよその目安",
+    "loading": "経路を検索中",
+    "directions": "経路",
+    "directionsFor": "{name}の経路",
+    "openIn": "経路を開くアプリ"
+  },
+  "leg": {
+    "rail": "電車",
+    "metro": "地下鉄",
+    "tram": "路面電車",
+    "bus": "バス",
+    "ferry": "フェリー",
+    "other": "乗り物"
+  },
+  "plan": {
+    "title": "プラン",
+    "make": "ここに決める",
+    "person": "{n}人目",
+    "who": "誰がいつ出発するか",
+    "iAm": "自分は",
+    "youLeave": "あなたの出発時刻",
+    "leaveIn": "あと{time}",
+    "leaveNow": "出発の時間です",
+    "leavesAt": "{name}は{time}に出発",
+    "leaves": "出発",
+    "everyoneThere": "全員到着",
+    "share": "みんなに知らせる",
+    "shareButton": "プランを共有",
+    "shareHint": "リンクを開くと、場所、時刻、出発時刻がわかります。",
+    "note": "みんなへのメモ",
+    "notePlaceholder": "みんなへのメモ：席は佐藤の名前で…",
+    "message": "{place}で会いましょう。{day} {time}。",
+    "copyMessage": "メッセージとしてコピー",
+    "messageCopied": "メッセージをコピーしました",
+    "calendar": "カレンダーに追加",
+    "eventTitle": "{place}で待ち合わせ",
+    "print": "印刷",
+    "elsewhere": "同じメンバーで別の場所を探す",
+    "over": "この待ち合わせは終了しました。",
+    "broken": "このリンクは壊れています。もう一度送ってもらうか、新しいプランを作ってください。",
+    "new": "新しいプランを作る"
+  },
   "share": {
     "button": "共有",
-    "title": "ここで会おう",
+    "copy": "リンクをコピー",
+    "close": "閉じる",
+    "title": "この検索を共有",
+    "hint": "リンクを開くと、同じメンバーと結果でこの検索が表示されます。",
+    "hide": "正確な出発地を隠す",
+    "hideHint": "約1kmに丸めて、住所を取り除きます。",
     "copied": "リンクをコピーしました",
-    "failed": "リンクをコピーできませんでした"
+    "failed": "リンクをコピーできませんでした",
+    "qr": "読み取って開く"
+  },
+  "ask": {
+    "button": "聞いてみる",
+    "shareTitle": "{name}に出発地を聞く",
+    "shareHint": "相手がリンクを開いて自分の場所を入れ、送り返します。返事をこの端末で開くと、あなたの検索に加わります。",
+    "shareText": "どこから出発しますか？公平な待ち合わせ場所を探すので、場所を入れてください：",
+    "title": "どこから出発しますか？",
+    "intro": "友だちが公平な待ち合わせ場所を探しています。出発地と移動手段を入れてください。",
+    "introFrom": "{names}とあなたの公平な待ち合わせ場所を探しています。出発地と移動手段を入れてください。",
+    "privacy": "あなたの場所は送り返すリンクにだけ含まれます。サーバーには保存されません。",
+    "send": "送り返す",
+    "sendTitle": "返事を送る",
+    "sendHint": "このリンクを、聞いてきた人に送ってください。",
+    "skip": "検索全体を見る",
+    "merged": "{name}の出発地を追加しました",
+    "someone": "友だち"
   },
   "recent": {
     "title": "最近の検索",
@@ -122,11 +267,19 @@
   },
   "map": {
     "label": "地図",
-    "venuePin": "結果 {rank}：{name}"
+    "venuePin": "結果 {rank}：{name}",
+    "drag": "{name}：ドラッグで移動",
+    "areas": "移動範囲",
+    "zoomIn": "拡大",
+    "zoomOut": "縮小"
+  },
+  "notFound": {
+    "title": "このアドレスには何もありません。",
+    "home": "待ち合わせ場所を探す"
   },
   "footer": {
     "h1": "meetfair：公平な待ち合わせ場所を見つけよう",
-    "privacy": "アカウント不要、追跡なし：検索内容はリンクの中だけに残ります",
+    "privacy": "アカウントも追跡もデータベースもありません。検索内容はリンクの中だけにあります。",
     "data": "データ",
     "source": "ソースコード"
   }

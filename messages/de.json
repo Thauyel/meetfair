@@ -1,36 +1,45 @@
 {
   "meta": {
     "title": "meetfair · ein fairer Treffpunkt",
-    "description": "Finde ein Café, Restaurant oder einen Park, zu dem niemand aus deiner Gruppe zu lange unterwegs ist – mit dem Auto, zu Fuß, mit dem Rad oder mit Öffis."
+    "description": "Finde ein Café, Restaurant oder einen Park, zu dem niemand aus der Gruppe zu lange unterwegs ist: mit dem Auto, zu Fuß, mit dem Rad oder mit Bus und Bahn."
   },
   "header": {
     "tagline": "Ein fairer Treffpunkt für alle",
     "language": "Sprache",
-    "theme": "Design",
-    "system": "System",
+    "themeNow": "Design: {theme}. Design wechseln",
+    "auto": "Auto",
     "light": "Hell",
     "dark": "Dunkel"
   },
+  "intro": "Trage ein, wo alle starten und wie sie unterwegs sind. Du bekommst Orte, zu denen niemand viel länger braucht als die anderen, und wann wer losmuss.",
   "people": {
     "title": "Wer kommt?",
+    "count": "{count, plural, one {# Person} other {# Personen}}",
     "person": "Person {n}",
+    "name": "Name von {name}",
     "remove": "{name} entfernen",
     "add": "Person hinzufügen",
-    "max": "Bis zu {max} Personen"
+    "max": "Bis zu {max} Personen",
+    "save": "{name} auf diesem Gerät merken",
+    "saved": "{name} ist auf diesem Gerät gemerkt",
+    "savedToast": "{name} ist auf diesem Gerät gemerkt",
+    "forget": "{name} vergessen"
   },
   "location": {
-    "placeholder": "Adresse, Ort, Kartenlink oder Breite, Länge",
+    "placeholder": "Adresse, Ort oder Kartenlink",
     "inputLabel": "Startpunkt für {name}",
+    "suggestions": "Vorschläge",
     "gps": "Meinen Standort verwenden",
     "pin": "Auf der Karte wählen",
     "pinActive": "Tippe auf die Karte, um {name} zu setzen",
-    "cancelPin": "Auswahl auf der Karte abbrechen",
+    "cancelPin": "Abbrechen",
     "locating": "Ort wird gesucht…",
     "gpsDenied": "Standortzugriff wurde verweigert",
     "gpsFailed": "Standort konnte nicht ermittelt werden",
     "noResults": "Keine Treffer",
-    "linkUnreadable": "Dieser Link konnte nicht gelesen werden. Füge Koordinaten oder den vollständigen Kartenlink ein (Kurzlinks funktionieren nicht).",
-    "pinned": "Gesetzte Markierung",
+    "searchFailed": "Die Adresssuche antwortet nicht. Versuche es noch einmal oder wähle auf der Karte.",
+    "pickOne": "Wähle einen Ort aus der Liste, damit wir wissen, wo er liegt.",
+    "linkUnreadable": "Dieser Link konnte nicht gelesen werden. Füge Koordinaten oder den vollständigen Kartenlink ein.",
     "clear": "Leeren"
   },
   "mode": {
@@ -40,15 +49,43 @@
     "bike": "Fahrrad",
     "transit": "Öffis"
   },
+  "limit": {
+    "label": "Längster Weg für {name}",
+    "none": "Kein Limit",
+    "max": "Max. {min} Min."
+  },
   "venue": {
     "title": "Wohin?",
+    "more": "Mehr…",
     "search": "Oder suche: Sushi, Brettspiele…",
     "searchLabel": "Orte nach Name oder Küche suchen",
-    "filters": "Filter",
+    "filters": "Muss haben",
     "open": "Dann geöffnet",
     "wheelchair": "Rollstuhlgerecht",
     "outdoor": "Außenbereich",
-    "vegetarian": "Vegetarisch"
+    "vegetarian": "Vegetarisch",
+    "vegan": "Vegan",
+    "halal": "Halal",
+    "wifi": "WLAN",
+    "dogs": "Hunde erlaubt",
+    "website": "Website",
+    "menu": "Speisekarte",
+    "osm": "Details bei OpenStreetMap"
+  },
+  "fact": {
+    "wheelchair": "Rollstuhlgerecht",
+    "wheelchairLimited": "Teilweise rollstuhlgerecht",
+    "wheelchairNo": "Nicht rollstuhlgerecht",
+    "outdoor": "Außenbereich",
+    "wifi": "WLAN",
+    "dogs": "Hunde erlaubt",
+    "vegetarian": "Vegetarisch",
+    "vegan": "Vegan",
+    "halal": "Halal",
+    "glutenFree": "Glutenfrei",
+    "takeaway": "Zum Mitnehmen",
+    "reservation": "Vorher reservieren",
+    "fee": "Eintritt"
   },
   "category": {
     "cafe": "Café",
@@ -59,17 +96,30 @@
     "park": "Park",
     "museum": "Museum",
     "cinema": "Kino & Theater",
+    "library": "Bibliothek & Coworking",
+    "shopping": "Einkaufen",
+    "fun": "Spiel & Spaß",
+    "sport": "Sport",
+    "playground": "Spielplatz",
+    "viewpoint": "Aussicht & Strand",
     "other": "Ort"
   },
   "time": {
     "title": "Wann?",
     "now": "Jetzt",
-    "pick": "Zeit wählen",
-    "label": "Datum und Uhrzeit des Treffens"
+    "tonight": "Heute 19:00",
+    "tomorrow": "Morgen 19:00",
+    "label": "Datum und Uhrzeit des Treffens",
+    "nowHint": "Alle gehen jetzt los.",
+    "arriveHint": "Um diese Zeit sind alle da, in der Zeitzone des Treffpunkts."
   },
   "search": {
     "button": "Fairen Ort finden",
     "searching": "Suche läuft…",
+    "cancel": "Stopp",
+    "edit": "Bearbeiten",
+    "editing": "Suche wird geändert",
+    "back": "Ergebnisse",
     "needPeople": "Füge für alle einen Startpunkt hinzu",
     "needWhat": "Wähle eine Kategorie oder gib ein, was du suchst",
     "stage": {
@@ -80,41 +130,136 @@
     }
   },
   "results": {
-    "title": "Beste Orte",
+    "title": "Längster Weg zum besten Ort",
+    "within": "Länger ist niemand unterwegs, wenn ihr euch rund um {place} trefft.",
+    "withinPlain": "Länger ist niemand unterwegs.",
     "count": "{count, plural, =0 {Keine Orte gefunden} one {# Ort gefunden} other {# Orte gefunden}}",
-    "sort": {
-      "fair": "Kürzeste längste Fahrt",
-      "equal": "Am gleichmäßigsten",
-      "total": "Geringste Gesamtzeit"
+    "col": {
+      "rank": "Rang",
+      "place": "Ort",
+      "longest": "Längster",
+      "fair": "Fair"
     },
-    "none": "Kein Ort gefunden, an dem sich alle treffen können. Probiere eine andere Kategorie oder weniger Filter.",
-    "budget": "Alle erreichen diese Orte in etwa {min} Minuten.",
-    "farApart": "Ihr seid weit voneinander entfernt, daher liegen diese Orte nahe der Mitte der Gruppe statt in einem gemeinsamen Reisezeitbereich.",
-    "estimated": "Die Reisezeiten für {names} sind grobe Schätzungen, weil der Routing-Dienst nicht geantwortet hat.",
-    "limited": "Ortsdetails sind gerade eingeschränkt, daher konnten einige Filter nicht geprüft werden.",
-    "transitNote": "ÖPNV-Zeiten basieren auf freien Community-Daten; die Abdeckung variiert je nach Stadt.",
-    "longest": "Längste Fahrt: {time}",
-    "fair": "Fair",
+    "sortLabel": "Sortieren nach",
+    "sort": {
+      "fair": "Am fairsten",
+      "equal": "Am gleichmäßigsten",
+      "total": "Kürzeste Wege"
+    },
+    "sortHint": {
+      "fair": "Kürzester längster Weg zuerst",
+      "equal": "Kleinster Unterschied zwischen den Wegen zuerst",
+      "total": "Geringste Reisezeit der Gruppe zuerst"
+    },
+    "level": {
+      "great": "Sehr fair",
+      "good": "Fair",
+      "uneven": "Ungleich",
+      "lopsided": "Einseitig"
+    },
+    "score": "Fairness: {score} von 100",
+    "pick": "Wähl für uns",
+    "more": "{count, plural, one {# weiteren zeigen} other {# weitere zeigen}}",
+    "whyEqual": "Alle sind etwa {time} unterwegs.",
+    "whySpread": "Die Wege dauern zwischen {least} und {most}.",
+    "overLimit": "Über jemandes Limit",
     "open": "Geöffnet",
+    "openUntil": "Offen bis {time}",
+    "opensAt": "Öffnet {time}",
     "closed": "Geschlossen",
-    "hoursUnknown": "Öffnungszeiten unbekannt",
-    "directions": "Route",
-    "directionsFor": "Route für {name}",
-    "unreachable": "Keine Route",
+    "noneTitle": "Nichts gefunden",
+    "none": "Kein Ort gefunden, an dem sich alle treffen können. Probiere eine andere Kategorie oder weniger Anforderungen.",
+    "farApart": "Ihr seid weit voneinander entfernt. Diese Orte liegen dort, wo der längste Weg am kürzesten ist, nicht in einem gemeinsamen Gebiet.",
+    "limitsBroken": "Kein Ort passt zu allen persönlichen Limits. Diese kommen am nächsten.",
+    "estimated": "Die Reisezeiten für {names} sind grobe Schätzungen, weil der Routing-Dienst nicht geantwortet hat.",
+    "limited": "Öffnungszeiten und Details sind gerade nicht verfügbar.",
+    "limitedFilters": "Details zu den Orten sind gerade nicht verfügbar, daher konnten einige Anforderungen nicht geprüft werden.",
+    "timeZone": "Alle Zeiten in der Zeitzone des Treffpunkts ({zone}).",
+    "failed": "Das hat nicht geklappt",
     "retry": "Erneut versuchen",
+    "startOver": "Neu anfangen",
     "error": {
       "bad_request": "Etwas an der Suche war ungültig. Bitte prüfe die Startpunkte.",
       "too_far": "Die Personen sind zu weit voneinander entfernt (mehr als {km} km).",
       "providers_down": "Die Kartendienste sind gerade ausgelastet. Bitte versuche es in einer Minute erneut.",
+      "timeout": "Die Kartendienste haben zu lange gebraucht. Ein neuer Versuch hilft oft.",
+      "busy": "Zu viele Suchen in kurzer Zeit. Bitte warte eine Minute.",
       "internal": "Etwas ist schiefgelaufen. Bitte versuche es erneut.",
       "network": "Server nicht erreichbar. Prüfe deine Verbindung."
     }
   },
+  "trip": {
+    "leave": "Los",
+    "arrive": "Alle da {time}",
+    "estimate": "grobe Schätzung",
+    "loading": "Route wird gesucht",
+    "directions": "Route",
+    "directionsFor": "Route für {name}",
+    "openIn": "Routen öffnen in"
+  },
+  "leg": {
+    "rail": "Zug",
+    "metro": "U-Bahn",
+    "tram": "Tram",
+    "bus": "Bus",
+    "ferry": "Fähre",
+    "other": "Fahrt"
+  },
+  "plan": {
+    "title": "Der Plan",
+    "make": "So machen wir's",
+    "person": "Person {n}",
+    "who": "Wer wann losmuss",
+    "iAm": "Ich bin",
+    "youLeave": "Du gehst los um",
+    "leaveIn": "in {time}",
+    "leaveNow": "Jetzt los",
+    "leavesAt": "{name} geht um {time} los",
+    "leaves": "geht los",
+    "everyoneThere": "alle da",
+    "share": "Allen Bescheid geben",
+    "shareButton": "Plan teilen",
+    "shareHint": "Wer den Link öffnet, sieht Ort, Zeit und wann es losgeht.",
+    "note": "Notiz für alle",
+    "notePlaceholder": "Notiz für alle: Tisch auf Ayşe…",
+    "message": "Wir treffen uns: {place}, {day}, {time}.",
+    "copyMessage": "Als Nachricht kopieren",
+    "messageCopied": "Nachricht kopiert",
+    "calendar": "In den Kalender",
+    "eventTitle": "Treffen: {place}",
+    "print": "Drucken",
+    "elsewhere": "Anderen Ort für dieselben Leute finden",
+    "over": "Dieses Treffen ist vorbei.",
+    "broken": "Dieser Link ist beschädigt. Frag noch einmal danach oder mach einen neuen Plan.",
+    "new": "Neuen Plan machen"
+  },
   "share": {
     "button": "Teilen",
-    "title": "Lass uns hier treffen",
+    "copy": "Link kopieren",
+    "close": "Schließen",
+    "title": "Diese Suche teilen",
+    "hint": "Der Link öffnet diese Suche mit denselben Personen und Ergebnissen.",
+    "hide": "Genaue Startpunkte verbergen",
+    "hideHint": "Rundet sie auf etwa 1 km und entfernt die Adressen.",
     "copied": "Link kopiert",
-    "failed": "Link konnte nicht kopiert werden"
+    "failed": "Link konnte nicht kopiert werden",
+    "qr": "Zum Öffnen scannen"
+  },
+  "ask": {
+    "button": "Fragen",
+    "shareTitle": "{name} nach dem Startpunkt fragen",
+    "shareHint": "Die Person öffnet den Link, trägt ihren Ort ein und schickt ihn zurück. Öffne die Antwort auf diesem Gerät, dann landet sie in deiner Suche.",
+    "shareText": "Wo startest du? Trag deinen Ort ein, dann finden wir einen fairen Treffpunkt:",
+    "title": "Wo startest du?",
+    "intro": "Jemand sucht einen fairen Treffpunkt. Trage deinen Startpunkt ein und wie du unterwegs bist.",
+    "introFrom": "{names} und du sucht einen fairen Treffpunkt. Trage deinen Startpunkt ein und wie du unterwegs bist.",
+    "privacy": "Dein Ort steht nur in dem Link, den du zurückschickst. Er wird auf keinem Server gespeichert.",
+    "send": "Zurückschicken",
+    "sendTitle": "Antwort senden",
+    "sendHint": "Schicke diesen Link an die Person, die dich gefragt hat.",
+    "skip": "Ganze Suche zeigen",
+    "merged": "Startpunkt hinzugefügt: {name}",
+    "someone": "jemand"
   },
   "recent": {
     "title": "Letzte Suchen",
@@ -122,11 +267,19 @@
   },
   "map": {
     "label": "Karte",
-    "venuePin": "Ergebnis {rank}: {name}"
+    "venuePin": "Ergebnis {rank}: {name}",
+    "drag": "{name}: zum Verschieben ziehen",
+    "areas": "Reisezeitgebiete",
+    "zoomIn": "Vergrößern",
+    "zoomOut": "Verkleinern"
+  },
+  "notFound": {
+    "title": "Unter dieser Adresse gibt es nichts.",
+    "home": "Treffpunkt finden"
   },
   "footer": {
     "h1": "meetfair: finde einen fairen Treffpunkt",
-    "privacy": "Keine Konten, kein Tracking: deine Suche steckt nur im Link",
+    "privacy": "Keine Konten, kein Tracking, keine Datenbank: Deine Suche steckt nur in ihrem Link.",
     "data": "Daten",
     "source": "Quellcode"
   }

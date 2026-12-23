@@ -1,11 +1,11 @@
 import { z } from "zod";
-import { fetchJson } from "./http";
+import { endpoint, fetchJson } from "./http";
 import type { LatLon } from "../types";
 
 export type Place = { label: string; detail: string; point: LatLon };
 
-const PHOTON = "https://photon.komoot.io/api/";
-const NOMINATIM = "https://nominatim.openstreetmap.org/reverse";
+const PHOTON = `${endpoint("PHOTON_URL", "https://photon.komoot.io")}/api/`;
+const NOMINATIM = `${endpoint("NOMINATIM_URL", "https://nominatim.openstreetmap.org")}/reverse`;
 // Photon only localises these; elsewhere it returns local names.
 const PHOTON_LANGS = new Set(["en", "de", "fr"]);
 
@@ -48,17 +48,18 @@ const nominatimSchema = z.object({
   address: z.record(z.string(), z.string()).optional(),
 });
 
-export async function reverseGeocode(point: LatLon, lang: string): Promise<Place> {
+/** `area` asks for the neighbourhood instead of the address. */
+export async function reverseGeocode(point: LatLon, lang: string, area = false): Promise<Place> {
   const u = new URL(NOMINATIM);
   u.searchParams.set("lat", String(point.lat));
   u.searchParams.set("lon", String(point.lon));
   u.searchParams.set("format", "jsonv2");
-  u.searchParams.set("zoom", "18");
+  u.searchParams.set("zoom", area ? "14" : "18");
   u.searchParams.set("accept-language", lang);
   const d = await fetchJson(u.toString(), nominatimSchema, { provider: "nominatim", gapMs: 1100, timeoutMs: 6000 });
   const a = d.address ?? {};
   const road = [a.road, a.house_number].filter(Boolean).join(" ");
-  const label = d.name || road || a.suburb || a.neighbourhood || d.display_name.split(",")[0];
+  const label = (area && (a.neighbourhood || a.suburb || a.city_district || a.town || a.village)) || d.name || road || a.suburb || a.neighbourhood || d.display_name.split(",")[0];
   const detail = [a.suburb ?? a.neighbourhood, a.city ?? a.town ?? a.village, a.country]
     .filter((x) => x && x !== label)
     .join(", ");

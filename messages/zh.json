@@ -1,36 +1,45 @@
 {
   "meta": {
     "title": "meetfair · 公平的见面地点",
-    "description": "找一家咖啡馆、餐厅或公园，让群组里没有人路上花太久：开车、步行、骑行或乘坐公共交通都可以。"
+    "description": "无论开车、步行、骑车还是乘公共交通，找到一家谁都不用走太远的咖啡馆、餐厅或公园。"
   },
   "header": {
     "tagline": "对每个人都公平的见面地点",
     "language": "语言",
-    "theme": "主题",
-    "system": "跟随系统",
+    "themeNow": "主题：{theme}。切换主题",
+    "auto": "自动",
     "light": "浅色",
     "dark": "深色"
   },
+  "intro": "添加每个人的出发地和出行方式，就能看到谁都不会比别人多走太久的地点，以及每个人该几点出发。",
   "people": {
     "title": "谁要来？",
+    "count": "{count, plural, other {# 人}}",
     "person": "第 {n} 人",
+    "name": "{name}的名字",
     "remove": "移除{name}",
     "add": "添加人员",
-    "max": "最多 {max} 人"
+    "max": "最多 {max} 人",
+    "save": "在此设备上记住{name}",
+    "saved": "已在此设备上记住{name}",
+    "savedToast": "已在此设备上记住{name}",
+    "forget": "忘记{name}"
   },
   "location": {
-    "placeholder": "地址、地点、地图链接或纬度, 经度",
+    "placeholder": "地址、地点或地图链接",
     "inputLabel": "{name}的出发地",
+    "suggestions": "建议",
     "gps": "使用我的位置",
     "pin": "在地图上选择",
     "pinActive": "点击地图放置{name}",
-    "cancelPin": "取消地图选点",
+    "cancelPin": "取消",
     "locating": "正在查找地点…",
     "gpsDenied": "位置权限被拒绝",
     "gpsFailed": "无法获取你的位置",
     "noResults": "没有匹配结果",
-    "linkUnreadable": "无法读取该链接。请粘贴坐标或完整的地图链接（短链接无效）。",
-    "pinned": "已放置的图钉",
+    "searchFailed": "地址搜索没有响应。请重试，或在地图上选择。",
+    "pickOne": "请从列表中选择一个地点，这样我们才知道它在哪里。",
+    "linkUnreadable": "无法读取该链接。请粘贴坐标或完整的地图链接。",
     "clear": "清除"
   },
   "mode": {
@@ -40,15 +49,43 @@
     "bike": "骑行",
     "transit": "公共交通"
   },
+  "limit": {
+    "label": "{name}的最长行程",
+    "none": "不限时间",
+    "max": "最多 {min} 分钟"
+  },
   "venue": {
     "title": "去哪里？",
+    "more": "更多…",
     "search": "或搜索：寿司、桌游…",
     "searchLabel": "按名称或菜系搜索地点",
-    "filters": "筛选",
+    "filters": "必须满足",
     "open": "届时营业",
     "wheelchair": "轮椅可达",
     "outdoor": "户外座位",
-    "vegetarian": "素食"
+    "vegetarian": "素食",
+    "vegan": "纯素",
+    "halal": "清真",
+    "wifi": "无线网络",
+    "dogs": "可带狗",
+    "website": "网站",
+    "menu": "菜单",
+    "osm": "在 OpenStreetMap 上查看详情"
+  },
+  "fact": {
+    "wheelchair": "轮椅可达",
+    "wheelchairLimited": "部分无障碍",
+    "wheelchairNo": "无轮椅通道",
+    "outdoor": "户外座位",
+    "wifi": "无线网络",
+    "dogs": "可带狗",
+    "vegetarian": "素食",
+    "vegan": "纯素",
+    "halal": "清真",
+    "glutenFree": "无麸质",
+    "takeaway": "可外带",
+    "reservation": "需预订",
+    "fee": "收门票"
   },
   "category": {
     "cafe": "咖啡馆",
@@ -59,17 +96,30 @@
     "park": "公园",
     "museum": "博物馆",
     "cinema": "电影院和剧院",
+    "library": "图书馆与共享办公",
+    "shopping": "购物",
+    "fun": "游戏娱乐",
+    "sport": "运动",
+    "playground": "儿童游乐场",
+    "viewpoint": "观景点与海滩",
     "other": "地点"
   },
   "time": {
     "title": "什么时候？",
     "now": "现在",
-    "pick": "选择时间",
-    "label": "见面日期和时间"
+    "tonight": "今晚 19:00",
+    "tomorrow": "明天 19:00",
+    "label": "见面日期和时间",
+    "nowHint": "所有人现在出发。",
+    "arriveHint": "所有人在此时到达，以见面地点的时区为准。"
   },
   "search": {
     "button": "寻找公平的地点",
     "searching": "搜索中…",
+    "cancel": "停止",
+    "edit": "编辑",
+    "editing": "正在修改搜索",
+    "back": "结果",
     "needPeople": "请为每个人添加出发地",
     "needWhat": "请选择一个类别或输入你想找的内容",
     "stage": {
@@ -80,41 +130,136 @@
     }
   },
   "results": {
-    "title": "最佳地点",
+    "title": "到最佳地点的最长行程",
+    "within": "在{place}附近见面，没有人的行程会超过这个时间。",
+    "withinPlain": "没有人的行程会超过这个时间。",
     "count": "{count, plural, =0 {未找到地点} other {找到 # 个地点}}",
-    "sort": {
-      "fair": "最长行程最短",
-      "equal": "最均衡",
-      "total": "总时间最少"
+    "col": {
+      "rank": "排名",
+      "place": "地点",
+      "longest": "最长",
+      "fair": "公平"
     },
-    "none": "没有找到所有人都能见面的地点。试试其他类别或减少筛选条件。",
-    "budget": "每个人都能在大约 {min} 分钟内到达这些地点。",
-    "farApart": "你们相距较远，因此这些地点位于群组的中间位置，而不是共同的出行时间范围内。",
-    "estimated": "由于路线服务未响应，{names}的出行时间为粗略估计。",
-    "limited": "目前地点详情有限，部分筛选条件无法核实。",
-    "transitNote": "公共交通时间使用免费的社区数据，覆盖范围因城市而异。",
-    "longest": "最长行程：{time}",
-    "fair": "公平",
+    "sortLabel": "排序方式",
+    "sort": {
+      "fair": "最公平",
+      "equal": "最均衡",
+      "total": "总行程最少"
+    },
+    "sortHint": {
+      "fair": "最长行程最短的优先",
+      "equal": "行程差距最小的优先",
+      "total": "全组总行程时间最少的优先"
+    },
+    "level": {
+      "great": "非常公平",
+      "good": "公平",
+      "uneven": "不太均衡",
+      "lopsided": "很不均衡"
+    },
+    "score": "公平度 {score}/100",
+    "pick": "帮我们选",
+    "more": "{count, plural, other {再显示 # 个}}",
+    "whyEqual": "每个人的行程都在 {time}左右。",
+    "whySpread": "行程在 {least}到 {most}之间。",
+    "overLimit": "超出某人的上限",
     "open": "营业中",
+    "openUntil": "营业至 {time}",
+    "opensAt": "{time} 开门",
     "closed": "已打烊",
-    "hoursUnknown": "营业时间未知",
-    "directions": "路线",
-    "directionsFor": "{name}的路线",
-    "unreachable": "无路线",
+    "noneTitle": "没有找到",
+    "none": "没有找到所有人都能见面的地点。试试其他类别或减少条件。",
+    "farApart": "你们相距较远，因此这些地点位于最长行程最短的区域，而不是共同可达的区域。",
+    "limitsBroken": "没有地点符合每个人的行程上限。以下是最接近的。",
+    "estimated": "由于路线服务未响应，{names}的出行时间为粗略估计。",
+    "limited": "目前无法获取营业时间和详情。",
+    "limitedFilters": "目前无法获取地点详情，因此部分条件未能核实。",
+    "timeZone": "时间以见面地点的时区为准（{zone}）。",
+    "failed": "没有成功",
     "retry": "重试",
+    "startOver": "重新开始",
     "error": {
       "bad_request": "搜索内容无效，请检查出发地。",
       "too_far": "人员之间距离太远（超过 {km} 公里）。",
       "providers_down": "地图服务目前繁忙，请一分钟后重试。",
+      "timeout": "地图服务响应太慢。再试一次通常就好。",
+      "busy": "短时间内搜索过多，请稍等一分钟。",
       "internal": "出了点问题，请重试。",
       "network": "无法连接服务器，请检查网络连接。"
     }
   },
+  "trip": {
+    "leave": "出发",
+    "arrive": "全员到达 {time}",
+    "estimate": "粗略估计",
+    "loading": "正在查询路线",
+    "directions": "路线",
+    "directionsFor": "{name}的路线",
+    "openIn": "打开路线的应用"
+  },
+  "leg": {
+    "rail": "火车",
+    "metro": "地铁",
+    "tram": "有轨电车",
+    "bus": "公交",
+    "ferry": "轮渡",
+    "other": "乘车"
+  },
+  "plan": {
+    "title": "计划",
+    "make": "就定这里",
+    "person": "第 {n} 人",
+    "who": "谁几点出发",
+    "iAm": "我是",
+    "youLeave": "你的出发时间",
+    "leaveIn": "{time}后",
+    "leaveNow": "该出发了",
+    "leavesAt": "{name} {time} 出发",
+    "leaves": "出发",
+    "everyoneThere": "全员到达",
+    "share": "告诉大家",
+    "shareButton": "分享计划",
+    "shareHint": "打开链接的人都能看到地点、时间和出发时间。",
+    "note": "给大家的备注",
+    "notePlaceholder": "给大家的备注：座位订在小李名下…",
+    "message": "我们在{place}见面，{day} {time}。",
+    "copyMessage": "复制为消息",
+    "messageCopied": "消息已复制",
+    "calendar": "加入日历",
+    "eventTitle": "在{place}见面",
+    "print": "打印",
+    "elsewhere": "为同一批人另找地点",
+    "over": "这次见面已经结束。",
+    "broken": "该计划链接已损坏。请重新索取，或制定新计划。",
+    "new": "制定新计划"
+  },
   "share": {
     "button": "分享",
-    "title": "我们在这里见面吧",
+    "copy": "复制链接",
+    "close": "关闭",
+    "title": "分享此搜索",
+    "hint": "链接会打开此搜索，人员和结果都相同。",
+    "hide": "隐藏确切出发地",
+    "hideHint": "取整到约 1 公里，并去掉地址。",
     "copied": "链接已复制",
-    "failed": "无法复制链接"
+    "failed": "无法复制链接",
+    "qr": "扫码打开"
+  },
+  "ask": {
+    "button": "问一问",
+    "shareTitle": "询问{name}的出发地",
+    "shareHint": "对方打开链接、填上自己的地点再发回来。在此设备上打开回复，就会加入你的搜索。",
+    "shareText": "你从哪里出发？填上你的地点，我们来找个公平的见面地点：",
+    "title": "你从哪里出发？",
+    "intro": "有朋友在找一个公平的见面地点。请添加你的出发地和出行方式。",
+    "introFrom": "{names}和你正在找一个公平的见面地点。请添加你的出发地和出行方式。",
+    "privacy": "你的地点只会出现在你发回的链接里，不会存到服务器。",
+    "send": "发回去",
+    "sendTitle": "发送你的回复",
+    "sendHint": "把此链接发给询问你的人。",
+    "skip": "显示完整搜索",
+    "merged": "已添加{name}的出发地",
+    "someone": "一位朋友"
   },
   "recent": {
     "title": "最近搜索",
@@ -122,11 +267,19 @@
   },
   "map": {
     "label": "地图",
-    "venuePin": "结果 {rank}：{name}"
+    "venuePin": "结果 {rank}：{name}",
+    "drag": "{name}：拖动即可移动",
+    "areas": "行程范围",
+    "zoomIn": "放大",
+    "zoomOut": "缩小"
+  },
+  "notFound": {
+    "title": "此地址没有内容。",
+    "home": "寻找见面地点"
   },
   "footer": {
     "h1": "meetfair：寻找公平的见面地点",
-    "privacy": "无需账号，没有追踪：你的搜索只保存在链接中",
+    "privacy": "无账号、无跟踪、无数据库：你的搜索只存在于链接中。",
     "data": "数据",
     "source": "源代码"
   }

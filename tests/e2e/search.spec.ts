@@ -1,0 +1,135 @@
+import { expect, place, placeButton, rows, SEARCH, start, test } from "./helpers";
+
+test("three people with mixed modes find ranked places, and the shared link reproduces them", async ({ page, context }) => {
+  await page.goto("/en");
+  await page.getByRole("button", { name: "Add person" }).click();
+  await place(page, "Person 1", "Home", 1);
+  await place(page, "Person 2", "Work", 2);
+  await place(page, "Person 3", "Gym", 3);
+  const modes = page.getByRole("group", { name: "Travel by" });
+  await modes.nth(0).getByRole("button", { name: "Walk" }).click();
+  await modes.nth(1).getByRole("button", { name: "Car" }).click();
+  // Person 3 keeps the default: transit.
+
+  await page.getByRole("button", { name: "Find a fair place" }).click();
+  await expect(rows(page).first()).toBeVisible();
+  // The point of the results view: no scrolling to see the best place.
+  await expect(rows(page).first()).toBeInViewport();
+  const first = await placeButton(page).innerText();
+
+  // Re-sorting is local and keeps the list.
+  await page.getByRole("button", { name: "Most equal" }).click();
+  await expect(rows(page).first()).toBeVisible();
+  await page.getByRole("button", { name: "Fairest" }).click();
+
+  await expect(page).toHaveURL(/walk.*car.*transit/);
+  const shared = await context.newPage();
+  await shared.goto(page.url());
+  await expect(placeButton(shared)).toHaveText(first, { useInnerText: true });
+  await expect(rows(shared).first()).toBeInViewport();
+});
+
+test("search needs everyone's starting point", async ({ page }) => {
+  await page.goto("/en");
+  await expect(page.getByRole("button", { name: "Find a fair place" })).toBeDisabled();
+  await expect(page.getByText("Add a starting point for everyone")).toBeVisible();
+});
+
+test("links from before names existed still open", async ({ page }) => {
+  await page.goto("/en?p=41.03690%2C28.98500%2Ctransit%2CTaksim%7C41.05690%2C29.01500%2Ccar%2COffice&c=cafe&s=total");
+  await expect(rows(page).first()).toBeVisible();
+  await placeButton(page).click();
+  await expect(page.getByRole("listitem").filter({ hasText: "Taksim" })).toBeVisible();
+});
+
+test("pasted coordinates and unreadable links", async ({ page }) => {
+  await page.goto("/en");
+  await start(page, "Person 1").fill("41.0369, 28.985");
+  await expect(start(page, "Person 1")).toHaveValue("41.037, 28.985");
+  await start(page, "Person 2").fill("https://example.org/somewhere");
+  await expect(page.getByText("Couldn't read that link")).toBeVisible();
+});
+
+test("text that was never picked from the list is called out", async ({ page }) => {
+  await page.goto("/en");
+  await start(page, "Person 1").fill("Taksim");
+  await expect(page.getByRole("listbox")).toBeVisible();
+  await page.getByRole("heading", { name: "Where to?" }).click();
+  await expect(page.getByText("Pick a place from the list")).toBeVisible();
+});
+
+test("keyboard alone can pick an address", async ({ page }) => {
+  await page.goto("/en");
+  await start(page, "Person 1").focus();
+  await page.keyboard.type("Port");
+  await expect(page.getByRole("listbox")).toBeVisible();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(start(page, "Person 1")).toHaveValue("Port 2");
+});
+
+test("a place opens with everyone's trip, and the arrival is the same for all", async ({ page }) => {
+  await page.goto(SEARCH);
+  await placeButton(page).click();
+  await expect(placeButton(page)).toHaveAttribute("aria-expanded", "true");
+  const trips = page.locator(".mf-trips > li");
+  await expect(trips).toHaveCount(3);
+  await expect(trips.nth(0)).toContainText("Ayşe");
+  // The real itinerary replaces the estimate once it arrives.
+  await expect(trips.nth(0)).toContainText("M2");
+  await expect(trips.nth(1)).toContainText("4.2 km");
+  await expect(trips.nth(1).getByRole("link", { name: "Directions for Can" })).toHaveAttribute("href", /travelmode=driving/);
+  await page.getByRole("combobox", { name: "Open directions in" }).selectOption("osm");
+  await expect(trips.nth(1).getByRole("link", { name: "Directions for Can" })).toHaveAttribute("href", /openstreetmap/);
+});
+
+test("back and Edit return to the form, and the results are still there", async ({ page }) => {
+  await page.goto("/en");
+  await place(page, "Person 1", "Home", 1);
+  await place(page, "Person 2", "Work", 2);
+  await page.getByRole("button", { name: "Find a fair place" }).click();
+  await expect(rows(page).first()).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole("button", { name: "Find a fair place" })).toBeVisible();
+  await expect(start(page, "Person 1")).toHaveValue("Home 1");
+  await page.getByRole("button", { name: "Results" }).click();
+  await expect(rows(page).first()).toBeVisible();
+  await page.getByRole("button", { name: "Edit" }).click();
+  await expect(page.getByRole("button", { name: "Find a fair place" })).toBeVisible();
+});
+
+test("a personal limit reaches the server", async ({ page }) => {
+  await page.goto(SEARCH);
+  await expect(rows(page).first()).toBeVisible();
+  await page.getByRole("button", { name: "Edit" }).click();
+  await page.getByRole("combobox", { name: "Longest trip for Deniz" }).selectOption("15");
+  const [request] = await Promise.all([
+    page.waitForRequest("**/api/search"),
+    page.getByRole("button", { name: "Find a fair place" }).click(),
+  ]);
+  expect(request.postDataJSON().people[2]).toEqual({ mode: "walk", point: { lat: 41.0269, lon: 29.025 }, maxMin: 15 });
+  // Names and addresses are nobody's business but the group's.
+  expect(request.postData()).not.toMatch(/Ayşe|Taksim|Ferry/);
+});
+
+test("Pick for us settles on one place", async ({ page }) => {
+  await page.goto(SEARCH);
+  await page.getByRole("button", { name: "Pick for us" }).click();
+  await expect(page.getByRole("button", { name: "Make this the plan" })).toBeVisible({ timeout: 10_000 });
+});
+
+test("a connection that dies half way ends in an error with a way out, not a spinner", async ({ page }) => {
+  await page.route("**/api/search", (r) => r.fulfill({ contentType: "application/x-ndjson", body: '{"type":"stage","stage":"areas"}\n' }));
+  await page.goto(SEARCH);
+  await expect(page.getByText("took too long to answer")).toBeVisible();
+  await page.unroute("**/api/search");
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(rows(page).first()).toBeVisible();
+});
+
+test("server errors are explained", async ({ page }) => {
+  await page.route("**/api/search", (r) => r.fulfill({ status: 422, json: { type: "error", code: "too_far" } }));
+  await page.goto(SEARCH);
+  await expect(page.getByText("too far apart")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Try again" })).toHaveCount(0);
+});

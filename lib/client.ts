@@ -1,5 +1,6 @@
 // Browser-only helpers.
-import type { SearchEvent } from "./types";
+import { decodePeople, decodeState, encodePeople, encodeState, isReady, type AppState, type PersonDraft } from "./share-state";
+import { MAX_PEOPLE, type LatLon, type SearchEvent } from "./types";
 
 /** Calls onEvent for each NDJSON line of a streamed response. */
 export async function readNdjson(res: Response, onEvent: (e: SearchEvent) => void): Promise<void> {
@@ -20,36 +21,97 @@ export async function readNdjson(res: Response, onEvent: (e: SearchEvent) => voi
   if (buf.trim()) onEvent(JSON.parse(buf) as SearchEvent);
 }
 
-export type Recent = { query: string; summary: string; at: number };
-const RECENT_KEY = "meetfair:recent";
-const MAX_RECENT = 10;
-
-// localStorage can be missing or throw (private mode, blocked storage): recents are a convenience only.
-export function loadRecent(): Recent[] {
+// localStorage can be missing or throw (private mode, blocked storage), and holds whatever an older version left there.
+// Everything kept in it is a convenience: losing it must never break the app.
+function load<T>(key: string, check: (v: unknown) => T | null, fallback: T): T {
   try {
-    const v = JSON.parse(localStorage.getItem(RECENT_KEY) ?? "[]");
-    return Array.isArray(v) ? v.filter((r) => typeof r?.query === "string").slice(0, MAX_RECENT) : [];
+    return check(JSON.parse(localStorage.getItem(`meetfair:${key}`) ?? "null")) ?? fallback;
   } catch {
-    return [];
+    return fallback;
+  }
+}
+function save(key: string, v: unknown): void {
+  try {
+    if (v == null) localStorage.removeItem(`meetfair:${key}`);
+    else localStorage.setItem(`meetfair:${key}`, JSON.stringify(v));
+  } catch {}
+}
+
+/** Only `query` is used to restore; the rest is for the list. */
+export type Recent = { query: string; at: number };
+const MAX_RECENT = 8;
+
+export const loadRecent = () =>
+  load<Recent[]>("recent", (v) => (Array.isArray(v) ? v.filter((r) => typeof r?.query === "string" && isReady(decodeState(r.query))).slice(0, MAX_RECENT) : null), []);
+
+export function saveRecent(s: AppState): Recent[] {
+  const query = encodeState(s);
+  const next = [{ query, at: Date.now() }, ...loadRecent().filter((r) => r.query !== query)].slice(0, MAX_RECENT);
+  save("recent", next);
+  return next;
+}
+export const clearRecent = () => save("recent", null);
+
+/** Friends, kept on this device only. Stored in the same text form as in a link, so it is validated the same way. */
+const MAX_FRIENDS = 24;
+export const loadFriends = () =>
+  load<PersonDraft[]>("friends", (v) => (Array.isArray(v) ? v.flatMap((x) => (typeof x === "string" ? decodePeople(x) : [])).filter((p) => p.name && p.point) : null), []);
+
+function storeFriends(list: PersonDraft[]): PersonDraft[] {
+  const next = list.slice(0, MAX_FRIENDS);
+  save("friends", next.length ? next.map((p) => encodePeople([p])) : null);
+  return next;
+}
+const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+export const saveFriend = (p: PersonDraft) => storeFriends([p, ...loadFriends().filter((f) => !sameName(f.name, p.name))]);
+export const removeFriend = (name: string) => storeFriends(loadFriends().filter((f) => !sameName(f.name, name)));
+
+/** Searches this browser asked friends about, by group id, so their answers can be merged. */
+const MAX_GROUPS = 10;
+const loadGroups = () => load<[string, string][]>("groups", (v) => (Array.isArray(v) ? v.filter((g) => Array.isArray(g) && typeof g[0] === "string" && typeof g[1] === "string") : null), []);
+export const loadGroup = (id: string): AppState | null => {
+  const q = loadGroups().find(([g]) => g === id)?.[1];
+  return q ? decodeState(q) : null;
+};
+export const saveGroup = (id: string, s: AppState) => save("groups", [[id, encodeState(s)], ...loadGroups().filter(([g]) => g !== id)].slice(0, MAX_GROUPS));
+export const newGroupId = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => (b % 36).toString(36)).join("");
+
+export const MAP_APPS = ["google", "apple", "osm"] as const;
+export type MapApp = (typeof MAP_APPS)[number];
+export const loadMapApp = () => load<MapApp>("maps", (v) => MAP_APPS.find((a) => a === v) ?? null, /iPhone|iPad|Macintosh/.test(navigator.userAgent) ? "apple" : "google");
+export const saveMapApp = (a: MapApp) => save("maps", a);
+
+/** Roughly where the user is, from the browser's time zone: no permission, no request. */
+export async function homeFromTimeZone(): Promise<LatLon | null> {
+  const zones = (await import("./tz-home.json")).default as unknown as Record<string, [number, number]>;
+  const at = zones[Intl.DateTimeFormat().resolvedOptions().timeZone];
+  return at ? { lat: at[0], lon: at[1] } : null;
+}
+
+/** The system share sheet where there is one, else the clipboard. */
+export async function shareLink(title: string, url: string, text?: string): Promise<"shared" | "copied" | "cancelled" | "failed"> {
+  // Desktop browsers have share sheets few people use; there, a copied link is what is expected.
+  if (navigator.share && matchMedia("(pointer: coarse)").matches) {
+    try {
+      await navigator.share({ title, text, url });
+      return "shared";
+    } catch (e) {
+      if ((e as Error)?.name === "AbortError") return "cancelled";
+    }
+  }
+  return copyText(text ? `${text}\n${url}` : url);
+}
+
+export async function copyText(text: string): Promise<"copied" | "failed"> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return "copied";
+  } catch {
+    return "failed";
   }
 }
 
-export function saveRecent(r: Recent): Recent[] {
-  const next = [r, ...loadRecent().filter((x) => x.query !== r.query)].slice(0, MAX_RECENT);
-  try {
-    localStorage.setItem(RECENT_KEY, JSON.stringify(next));
-  } catch {}
-  return next;
-}
-
-export function clearRecent(): void {
-  try {
-    localStorage.removeItem(RECENT_KEY);
-  } catch {}
-}
-
-/** Wall-clock "YYYY-MM-DDTHH:mm" in the browser's time zone. */
-export function localNow(d = new Date()): string {
-  const p = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
-}
+/** Who this device belongs to on the plan it last looked at. */
+export const loadMe = (plan: string) =>
+  load<number | null>("me", (v) => (Array.isArray(v) && v[0] === plan && Number.isInteger(v[1]) && v[1] >= 0 && v[1] < MAX_PEOPLE ? (v[1] as number) : null), null);
+export const saveMe = (plan: string, index: number | null) => save("me", index == null ? null : [plan, index]);

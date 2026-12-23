@@ -1,36 +1,45 @@
 {
   "meta": {
     "title": "meetfair · un lugar justo para quedar",
-    "description": "Encuentra un café, restaurante o parque donde nadie del grupo viaje demasiado: en coche, a pie, en bici o en transporte público."
+    "description": "Encuentra una cafetería, un restaurante o un parque donde nadie del grupo viaje demasiado: en coche, a pie, en bici o en transporte público."
   },
   "header": {
     "tagline": "Un punto de encuentro justo para todos",
     "language": "Idioma",
-    "theme": "Tema",
-    "system": "Sistema",
+    "themeNow": "Tema: {theme}. Cambiar tema",
+    "auto": "Automático",
     "light": "Claro",
     "dark": "Oscuro"
   },
+  "intro": "Añade de dónde sale cada persona y cómo viaja. Verás lugares donde nadie viaja mucho más que los demás y a qué hora tiene que salir cada uno.",
   "people": {
     "title": "¿Quién viene?",
+    "count": "{count, plural, one {# persona} many {# personas} other {# personas}}",
     "person": "Persona {n}",
+    "name": "Nombre de {name}",
     "remove": "Quitar a {name}",
     "add": "Añadir persona",
-    "max": "Hasta {max} personas"
+    "max": "Hasta {max} personas",
+    "save": "Recordar a {name} en este dispositivo",
+    "saved": "{name} se recuerda en este dispositivo",
+    "savedToast": "{name} se recuerda en este dispositivo",
+    "forget": "Olvidar a {name}"
   },
   "location": {
-    "placeholder": "Dirección, lugar, enlace de mapa o lat, lon",
+    "placeholder": "Dirección, lugar o enlace de mapa",
     "inputLabel": "Punto de partida de {name}",
+    "suggestions": "Sugerencias",
     "gps": "Usar mi ubicación",
     "pin": "Elegir en el mapa",
     "pinActive": "Toca el mapa para situar a {name}",
-    "cancelPin": "Cancelar selección en el mapa",
+    "cancelPin": "Cancelar",
     "locating": "Buscando el lugar…",
     "gpsDenied": "Se denegó el permiso de ubicación",
     "gpsFailed": "No se pudo obtener tu ubicación",
     "noResults": "Sin resultados",
-    "linkUnreadable": "No se pudo leer ese enlace. Pega coordenadas o el enlace completo del mapa (los enlaces cortos no funcionan).",
-    "pinned": "Chincheta colocada",
+    "searchFailed": "La búsqueda de direcciones no responde. Inténtalo de nuevo o elige en el mapa.",
+    "pickOne": "Elige un lugar de la lista para que sepamos dónde está.",
+    "linkUnreadable": "No se pudo leer ese enlace. Pega las coordenadas o el enlace completo del mapa.",
     "clear": "Borrar"
   },
   "mode": {
@@ -40,15 +49,43 @@
     "bike": "Bici",
     "transit": "Transporte"
   },
+  "limit": {
+    "label": "Trayecto más largo para {name}",
+    "none": "Sin límite",
+    "max": "Máx. {min} min"
+  },
   "venue": {
     "title": "¿Adónde?",
+    "more": "Más…",
     "search": "O busca: sushi, juegos de mesa…",
     "searchLabel": "Buscar lugares por nombre o cocina",
-    "filters": "Filtros",
+    "filters": "Imprescindible",
     "open": "Abierto a esa hora",
     "wheelchair": "Acceso en silla de ruedas",
     "outdoor": "Terraza",
-    "vegetarian": "Vegetariano"
+    "vegetarian": "Vegetariano",
+    "vegan": "Vegano",
+    "halal": "Halal",
+    "wifi": "Wifi",
+    "dogs": "Admite perros",
+    "website": "Sitio web",
+    "menu": "Carta",
+    "osm": "Detalles en OpenStreetMap"
+  },
+  "fact": {
+    "wheelchair": "Acceso en silla de ruedas",
+    "wheelchairLimited": "Acceso parcial en silla de ruedas",
+    "wheelchairNo": "Sin acceso en silla de ruedas",
+    "outdoor": "Terraza",
+    "wifi": "Wifi",
+    "dogs": "Admite perros",
+    "vegetarian": "Vegetariano",
+    "vegan": "Vegano",
+    "halal": "Halal",
+    "glutenFree": "Sin gluten",
+    "takeaway": "Para llevar",
+    "reservation": "Reserva previa",
+    "fee": "Entrada de pago"
   },
   "category": {
     "cafe": "Café",
@@ -59,17 +96,30 @@
     "park": "Parque",
     "museum": "Museo",
     "cinema": "Cine y teatro",
+    "library": "Biblioteca y coworking",
+    "shopping": "Compras",
+    "fun": "Juegos y diversión",
+    "sport": "Deporte",
+    "playground": "Parque infantil",
+    "viewpoint": "Mirador y playa",
     "other": "Lugar"
   },
   "time": {
     "title": "¿Cuándo?",
     "now": "Ahora",
-    "pick": "Elegir hora",
-    "label": "Fecha y hora del encuentro"
+    "tonight": "Hoy 19:00",
+    "tomorrow": "Mañana 19:00",
+    "label": "Fecha y hora del encuentro",
+    "nowHint": "Todos salen ahora.",
+    "arriveHint": "Todos están allí a esta hora, en la zona horaria del lugar de encuentro."
   },
   "search": {
     "button": "Buscar un lugar justo",
     "searching": "Buscando…",
+    "cancel": "Parar",
+    "edit": "Editar",
+    "editing": "Cambiando la búsqueda",
+    "back": "Resultados",
     "needPeople": "Añade un punto de partida para todos",
     "needWhat": "Elige una categoría o escribe lo que buscas",
     "stage": {
@@ -80,41 +130,136 @@
     }
   },
   "results": {
-    "title": "Mejores lugares",
+    "title": "Trayecto más largo al mejor lugar",
+    "within": "Nadie viaja más que esto si quedáis cerca de {place}.",
+    "withinPlain": "Nadie viaja más que esto.",
     "count": "{count, plural, =0 {No se encontraron lugares} one {# lugar encontrado} other {# lugares encontrados}}",
-    "sort": {
-      "fair": "Viaje más largo más corto",
-      "equal": "Más equilibrado",
-      "total": "Menos tiempo total"
+    "col": {
+      "rank": "Puesto",
+      "place": "Lugar",
+      "longest": "Más largo",
+      "fair": "Justo"
     },
-    "none": "No hay lugares donde todos puedan quedar. Prueba otra categoría o menos filtros.",
-    "budget": "Todos pueden llegar a estos lugares en unos {min} minutos.",
-    "farApart": "Estáis lejos, así que estos lugares están cerca del centro del grupo y no en una zona de tiempo de viaje común.",
-    "estimated": "Los tiempos de {names} son estimaciones aproximadas porque el servicio de rutas no respondió.",
-    "limited": "Ahora mismo hay pocos detalles de los lugares, así que algunos filtros no se pudieron comprobar.",
-    "transitNote": "Los tiempos en transporte público usan datos comunitarios gratuitos; la cobertura varía según la ciudad.",
-    "longest": "Viaje más largo: {time}",
-    "fair": "Justo",
+    "sortLabel": "Ordenar por",
+    "sort": {
+      "fair": "Más justo",
+      "equal": "Más equilibrado",
+      "total": "Menos viaje"
+    },
+    "sortHint": {
+      "fair": "Primero el trayecto más largo más corto",
+      "equal": "Primero la menor diferencia entre trayectos",
+      "total": "Primero el menor tiempo de viaje del grupo"
+    },
+    "level": {
+      "great": "Muy justo",
+      "good": "Justo",
+      "uneven": "Desigual",
+      "lopsided": "Muy desigual"
+    },
+    "score": "Equidad: {score} de 100",
+    "pick": "Elige por nosotros",
+    "more": "{count, plural, one {Mostrar # más} many {Mostrar # más} other {Mostrar # más}}",
+    "whyEqual": "Todos viajan unos {time}.",
+    "whySpread": "Los trayectos duran entre {least} y {most}.",
+    "overLimit": "Supera el límite de alguien",
     "open": "Abierto",
+    "openUntil": "Abierto hasta las {time}",
+    "opensAt": "Abre a las {time}",
     "closed": "Cerrado",
-    "hoursUnknown": "Horario desconocido",
-    "directions": "Cómo llegar",
-    "directionsFor": "Cómo llegar para {name}",
-    "unreachable": "Sin ruta",
+    "noneTitle": "No se encontró nada",
+    "none": "No hay lugares donde todos puedan quedar. Prueba otra categoría o menos requisitos.",
+    "farApart": "Estáis lejos unos de otros: estos lugares están donde el trayecto más largo es más corto, no en una zona común.",
+    "limitsBroken": "Ningún lugar respeta el límite de todos. Estos son los que más se acercan.",
+    "estimated": "Los tiempos de {names} son estimaciones aproximadas porque el servicio de rutas no respondió.",
+    "limited": "Los horarios y detalles no están disponibles ahora mismo.",
+    "limitedFilters": "Los detalles de los lugares no están disponibles ahora mismo, así que algunos requisitos no se pudieron comprobar.",
+    "timeZone": "Las horas están en la zona horaria del lugar de encuentro ({zone}).",
+    "failed": "No ha funcionado",
     "retry": "Reintentar",
+    "startOver": "Empezar de nuevo",
     "error": {
       "bad_request": "Algo de la búsqueda no era válido. Revisa los puntos de partida.",
       "too_far": "Las personas están demasiado lejos (más de {km} km).",
       "providers_down": "Los servicios de mapas están saturados. Inténtalo de nuevo en un minuto.",
+      "timeout": "Los servicios de mapas tardaron demasiado. Volver a intentarlo suele ayudar.",
+      "busy": "Demasiadas búsquedas en poco tiempo. Espera un minuto.",
       "internal": "Algo salió mal. Inténtalo de nuevo.",
       "network": "No se pudo conectar con el servidor. Revisa tu conexión."
     }
   },
+  "trip": {
+    "leave": "Sale",
+    "arrive": "Todos allí {time}",
+    "estimate": "estimación aproximada",
+    "loading": "Buscando la ruta",
+    "directions": "Cómo llegar",
+    "directionsFor": "Cómo llegar: {name}",
+    "openIn": "Abrir rutas en"
+  },
+  "leg": {
+    "rail": "Tren",
+    "metro": "Metro",
+    "tram": "Tranvía",
+    "bus": "Autobús",
+    "ferry": "Ferri",
+    "other": "Transporte"
+  },
+  "plan": {
+    "title": "El plan",
+    "make": "Este es el plan",
+    "person": "Persona {n}",
+    "who": "Quién sale y cuándo",
+    "iAm": "Soy",
+    "youLeave": "Sales a las",
+    "leaveIn": "en {time}",
+    "leaveNow": "Hora de salir",
+    "leavesAt": "{name} sale a las {time}",
+    "leaves": "sale",
+    "everyoneThere": "todos allí",
+    "share": "Avisa a todos",
+    "shareButton": "Compartir el plan",
+    "shareHint": "Quien abra el enlace verá el lugar, la hora y cuándo salir.",
+    "note": "Nota para todos",
+    "notePlaceholder": "Nota para todos: mesa a nombre de Ana…",
+    "message": "Quedamos en {place}, {day}, {time}.",
+    "copyMessage": "Copiar como mensaje",
+    "messageCopied": "Mensaje copiado",
+    "calendar": "Añadir al calendario",
+    "eventTitle": "Quedada en {place}",
+    "print": "Imprimir",
+    "elsewhere": "Buscar otro lugar para las mismas personas",
+    "over": "Este encuentro ya pasó.",
+    "broken": "Este enlace está dañado. Pídelo otra vez o haz un plan nuevo.",
+    "new": "Hacer un plan nuevo"
+  },
   "share": {
     "button": "Compartir",
-    "title": "Quedemos aquí",
+    "copy": "Copiar enlace",
+    "close": "Cerrar",
+    "title": "Compartir esta búsqueda",
+    "hint": "El enlace abre esta búsqueda con las mismas personas y resultados.",
+    "hide": "Ocultar los puntos de partida exactos",
+    "hideHint": "Los redondea a 1 km aproximadamente y quita las direcciones.",
     "copied": "Enlace copiado",
-    "failed": "No se pudo copiar el enlace"
+    "failed": "No se pudo copiar el enlace",
+    "qr": "Escanea para abrir"
+  },
+  "ask": {
+    "button": "Preguntar",
+    "shareTitle": "Pregunta a {name} de dónde sale",
+    "shareHint": "Abre el enlace, añade su lugar y te lo devuelve. Abre su respuesta en este dispositivo y se une a tu búsqueda.",
+    "shareText": "¿De dónde sales? Añade tu lugar y buscamos un sitio justo para quedar:",
+    "title": "¿De dónde sales?",
+    "intro": "Alguien busca un lugar justo para quedar. Añade tu punto de partida y cómo viajas.",
+    "introFrom": "{names} y tú buscáis un lugar justo para quedar. Añade tu punto de partida y cómo viajas.",
+    "privacy": "Tu lugar solo va en el enlace que devuelves. No se guarda en ningún servidor.",
+    "send": "Devolver",
+    "sendTitle": "Envía tu respuesta",
+    "sendHint": "Envía este enlace a quien te preguntó.",
+    "skip": "Ver toda la búsqueda",
+    "merged": "Punto de partida añadido: {name}",
+    "someone": "alguien"
   },
   "recent": {
     "title": "Búsquedas recientes",
@@ -122,11 +267,19 @@
   },
   "map": {
     "label": "Mapa",
-    "venuePin": "Resultado {rank}: {name}"
+    "venuePin": "Resultado {rank}: {name}",
+    "drag": "{name}: arrastra para mover",
+    "areas": "Zonas de viaje",
+    "zoomIn": "Acercar",
+    "zoomOut": "Alejar"
+  },
+  "notFound": {
+    "title": "No hay nada en esta dirección.",
+    "home": "Buscar un punto de encuentro"
   },
   "footer": {
     "h1": "meetfair: encuentra un lugar justo para quedar",
-    "privacy": "Sin cuentas ni rastreo: tu búsqueda solo vive en el enlace",
+    "privacy": "Sin cuentas, sin rastreo, sin base de datos: tu búsqueda vive solo en su enlace.",
     "data": "Datos",
     "source": "Código fuente"
   }

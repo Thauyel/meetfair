@@ -5,5 +5,5 @@ export default createMiddleware(routing);
 
 export const config = {
   // Everything except API routes, Next internals and files (sw.js, icons, manifest...).
-  matcher: "/((?!api|_next|_vercel|.*\..*).*)",
+  matcher: "/((?!api|_next|_vercel|.*\\..*).*)",
 };

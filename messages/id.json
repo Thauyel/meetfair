@@ -1,36 +1,45 @@
 {
   "meta": {
     "title": "meetfair · tempat bertemu yang adil",
-    "description": "Temukan kafe, restoran, atau taman yang tidak membuat siapa pun di grupmu menempuh perjalanan terlalu lama — dengan mobil, jalan kaki, sepeda, atau transportasi umum."
+    "description": "Temukan kafe, restoran, atau taman di mana tidak ada yang bepergian terlalu lama: naik mobil, jalan kaki, bersepeda, atau naik transportasi umum."
   },
   "header": {
     "tagline": "Tempat bertemu yang adil untuk semua",
     "language": "Bahasa",
-    "theme": "Tema",
-    "system": "Sistem",
+    "themeNow": "Tema: {theme}. Ganti tema",
+    "auto": "Otomatis",
     "light": "Terang",
     "dark": "Gelap"
   },
+  "intro": "Tambahkan titik awal dan cara bepergian setiap orang. Kamu mendapat tempat di mana tidak ada yang bepergian jauh lebih lama dari yang lain, dan kapan tiap orang harus berangkat.",
   "people": {
     "title": "Siapa saja yang datang?",
+    "count": "{count, plural, other {# orang}}",
     "person": "Orang {n}",
+    "name": "Nama {name}",
     "remove": "Hapus {name}",
     "add": "Tambah orang",
-    "max": "Maksimal {max} orang"
+    "max": "Maksimal {max} orang",
+    "save": "Ingat {name} di perangkat ini",
+    "saved": "{name} diingat di perangkat ini",
+    "savedToast": "{name} diingat di perangkat ini",
+    "forget": "Lupakan {name}"
   },
   "location": {
-    "placeholder": "Alamat, tempat, tautan peta, atau lat, lon",
+    "placeholder": "Alamat, tempat, atau tautan peta",
     "inputLabel": "Titik awal untuk {name}",
+    "suggestions": "Saran",
     "gps": "Gunakan lokasi saya",
     "pin": "Pilih di peta",
     "pinActive": "Ketuk peta untuk menempatkan {name}",
-    "cancelPin": "Batalkan pemilihan di peta",
+    "cancelPin": "Batal",
     "locating": "Mencari tempat…",
     "gpsDenied": "Izin lokasi ditolak",
     "gpsFailed": "Tidak dapat mengambil lokasimu",
     "noResults": "Tidak ada yang cocok",
-    "linkUnreadable": "Tautan itu tidak dapat dibaca. Tempel koordinat atau tautan peta lengkap (tautan pendek tidak berfungsi).",
-    "pinned": "Pin yang ditempatkan",
+    "searchFailed": "Pencarian alamat tidak merespons. Coba lagi atau pilih di peta.",
+    "pickOne": "Pilih tempat dari daftar supaya kami tahu lokasinya.",
+    "linkUnreadable": "Tautan itu tidak bisa dibaca. Tempel koordinat atau tautan peta lengkap.",
     "clear": "Hapus"
   },
   "mode": {
@@ -40,15 +49,43 @@
     "bike": "Sepeda",
     "transit": "Angkutan umum"
   },
+  "limit": {
+    "label": "Perjalanan terlama untuk {name}",
+    "none": "Tanpa batas",
+    "max": "Maks. {min} mnt"
+  },
   "venue": {
     "title": "Ke mana?",
+    "more": "Lainnya…",
     "search": "Atau cari: sushi, permainan papan…",
     "searchLabel": "Cari tempat berdasarkan nama atau masakan",
-    "filters": "Filter",
+    "filters": "Harus ada",
     "open": "Buka saat itu",
     "wheelchair": "Akses kursi roda",
     "outdoor": "Tempat duduk luar",
-    "vegetarian": "Vegetarian"
+    "vegetarian": "Vegetarian",
+    "vegan": "Vegan",
+    "halal": "Halal",
+    "wifi": "Wi-Fi",
+    "dogs": "Boleh bawa anjing",
+    "website": "Situs web",
+    "menu": "Menu",
+    "osm": "Detail di OpenStreetMap"
+  },
+  "fact": {
+    "wheelchair": "Akses kursi roda",
+    "wheelchairLimited": "Sebagian ramah kursi roda",
+    "wheelchairNo": "Tidak ramah kursi roda",
+    "outdoor": "Tempat duduk luar",
+    "wifi": "Wi-Fi",
+    "dogs": "Boleh bawa anjing",
+    "vegetarian": "Vegetarian",
+    "vegan": "Vegan",
+    "halal": "Halal",
+    "glutenFree": "Bebas gluten",
+    "takeaway": "Bisa dibawa pulang",
+    "reservation": "Pesan dulu",
+    "fee": "Tiket masuk"
   },
   "category": {
     "cafe": "Kafe",
@@ -59,17 +96,30 @@
     "park": "Taman",
     "museum": "Museum",
     "cinema": "Bioskop & teater",
+    "library": "Perpustakaan & coworking",
+    "shopping": "Belanja",
+    "fun": "Permainan & hiburan",
+    "sport": "Olahraga",
+    "playground": "Taman bermain",
+    "viewpoint": "Pemandangan & pantai",
     "other": "Tempat"
   },
   "time": {
     "title": "Kapan?",
     "now": "Sekarang",
-    "pick": "Pilih waktu",
-    "label": "Tanggal dan jam bertemu"
+    "tonight": "Malam ini 19:00",
+    "tomorrow": "Besok 19:00",
+    "label": "Tanggal dan jam bertemu",
+    "nowHint": "Semua berangkat sekarang.",
+    "arriveHint": "Semua sudah di sana pada jam ini, menurut zona waktu tempat bertemu."
   },
   "search": {
     "button": "Cari tempat yang adil",
     "searching": "Mencari…",
+    "cancel": "Berhenti",
+    "edit": "Ubah",
+    "editing": "Mengubah pencarian",
+    "back": "Hasil",
     "needPeople": "Tambahkan titik awal untuk semua orang",
     "needWhat": "Pilih kategori atau ketik yang kamu cari",
     "stage": {
@@ -80,41 +130,136 @@
     }
   },
   "results": {
-    "title": "Tempat terbaik",
+    "title": "Perjalanan terlama ke tempat terbaik",
+    "within": "Tidak ada yang bepergian lebih lama dari ini kalau bertemu di sekitar {place}.",
+    "withinPlain": "Tidak ada yang bepergian lebih lama dari ini.",
     "count": "{count, plural, =0 {Tidak ada tempat ditemukan} other {# tempat ditemukan}}",
-    "sort": {
-      "fair": "Perjalanan terlama paling singkat",
-      "equal": "Paling merata",
-      "total": "Total waktu tersedikit"
+    "col": {
+      "rank": "Peringkat",
+      "place": "Tempat",
+      "longest": "Terlama",
+      "fair": "Adil"
     },
-    "none": "Tidak ada tempat di mana semua orang bisa bertemu. Coba kategori lain atau kurangi filter.",
-    "budget": "Semua orang bisa mencapai tempat-tempat ini dalam sekitar {min} menit.",
-    "farApart": "Kalian berjauhan, jadi tempat-tempat ini berada di dekat tengah grup, bukan di area waktu tempuh bersama.",
-    "estimated": "Waktu perjalanan untuk {names} hanyalah perkiraan kasar karena layanan rute tidak merespons.",
-    "limited": "Detail tempat sedang terbatas, jadi beberapa filter tidak dapat diperiksa.",
-    "transitNote": "Waktu transportasi umum memakai data komunitas gratis; cakupannya berbeda di tiap kota.",
-    "longest": "Perjalanan terlama: {time}",
-    "fair": "Adil",
+    "sortLabel": "Urutkan",
+    "sort": {
+      "fair": "Paling adil",
+      "equal": "Paling merata",
+      "total": "Paling dekat"
+    },
+    "sortHint": {
+      "fair": "Perjalanan terlama yang paling singkat dulu",
+      "equal": "Selisih perjalanan terkecil dulu",
+      "total": "Total waktu tempuh grup terkecil dulu"
+    },
+    "level": {
+      "great": "Sangat adil",
+      "good": "Adil",
+      "uneven": "Kurang merata",
+      "lopsided": "Berat sebelah"
+    },
+    "score": "Keadilan: {score} dari 100",
+    "pick": "Pilihkan untuk kami",
+    "more": "{count, plural, other {Tampilkan # lagi}}",
+    "whyEqual": "Semua bepergian sekitar {time}.",
+    "whySpread": "Perjalanan antara {least} dan {most}.",
+    "overLimit": "Melewati batas seseorang",
     "open": "Buka",
+    "openUntil": "Buka sampai {time}",
+    "opensAt": "Buka pukul {time}",
     "closed": "Tutup",
-    "hoursUnknown": "Jam buka tidak diketahui",
-    "directions": "Petunjuk arah",
-    "directionsFor": "Petunjuk arah untuk {name}",
-    "unreachable": "Tidak ada rute",
+    "noneTitle": "Tidak ada hasil",
+    "none": "Tidak ada tempat di mana semua orang bisa bertemu. Coba kategori lain atau kurangi syarat.",
+    "farApart": "Kalian saling berjauhan, jadi tempat-tempat ini berada di lokasi dengan perjalanan terlama yang paling singkat, bukan di area bersama.",
+    "limitsBroken": "Tidak ada tempat yang sesuai batas semua orang. Ini yang paling mendekati.",
+    "estimated": "Waktu perjalanan untuk {names} hanyalah perkiraan kasar karena layanan rute tidak merespons.",
+    "limited": "Jam buka dan detail sedang tidak tersedia.",
+    "limitedFilters": "Detail tempat sedang tidak tersedia, jadi beberapa syaratmu tidak bisa diperiksa.",
+    "timeZone": "Waktu mengikuti zona waktu tempat bertemu ({zone}).",
+    "failed": "Belum berhasil",
     "retry": "Coba lagi",
+    "startOver": "Mulai dari awal",
     "error": {
       "bad_request": "Ada yang tidak valid dalam pencarian. Periksa titik awalnya.",
       "too_far": "Orang-orang terlalu berjauhan (lebih dari {km} km).",
       "providers_down": "Layanan peta sedang sibuk. Coba lagi dalam satu menit.",
+      "timeout": "Layanan peta terlalu lama merespons. Mencoba lagi sering membantu.",
+      "busy": "Terlalu banyak pencarian dalam waktu singkat. Tunggu satu menit.",
       "internal": "Terjadi kesalahan. Silakan coba lagi.",
       "network": "Tidak dapat menghubungi server. Periksa koneksimu."
     }
   },
+  "trip": {
+    "leave": "Berangkat",
+    "arrive": "Semua tiba {time}",
+    "estimate": "perkiraan kasar",
+    "loading": "Mencari rute",
+    "directions": "Rute",
+    "directionsFor": "Rute untuk {name}",
+    "openIn": "Buka rute di"
+  },
+  "leg": {
+    "rail": "Kereta",
+    "metro": "Metro",
+    "tram": "Trem",
+    "bus": "Bus",
+    "ferry": "Feri",
+    "other": "Kendaraan"
+  },
+  "plan": {
+    "title": "Rencana",
+    "make": "Jadikan rencana",
+    "person": "Orang {n}",
+    "who": "Siapa berangkat kapan",
+    "iAm": "Saya",
+    "youLeave": "Kamu berangkat pukul",
+    "leaveIn": "{time} lagi",
+    "leaveNow": "Saatnya berangkat",
+    "leavesAt": "{name} berangkat {time}",
+    "leaves": "berangkat",
+    "everyoneThere": "semua tiba",
+    "share": "Beri tahu semua",
+    "shareButton": "Bagikan rencana",
+    "shareHint": "Siapa pun yang membuka tautan melihat tempat, waktu, dan kapan harus berangkat.",
+    "note": "Catatan untuk semua",
+    "notePlaceholder": "Catatan untuk semua: meja atas nama Ayu…",
+    "message": "Kita bertemu di {place}, {day}, {time}.",
+    "copyMessage": "Salin sebagai pesan",
+    "messageCopied": "Pesan disalin",
+    "calendar": "Tambahkan ke kalender",
+    "eventTitle": "Bertemu di {place}",
+    "print": "Cetak",
+    "elsewhere": "Cari tempat lain untuk orang yang sama",
+    "over": "Pertemuan ini sudah lewat.",
+    "broken": "Tautan rencana ini rusak. Minta lagi atau buat rencana baru.",
+    "new": "Buat rencana baru"
+  },
   "share": {
     "button": "Bagikan",
-    "title": "Ayo bertemu di sini",
+    "copy": "Salin tautan",
+    "close": "Tutup",
+    "title": "Bagikan pencarian ini",
+    "hint": "Tautan membuka pencarian ini dengan orang dan hasil yang sama.",
+    "hide": "Sembunyikan titik awal persis",
+    "hideHint": "Dibulatkan ke sekitar 1 km dan alamatnya dihapus.",
     "copied": "Tautan disalin",
-    "failed": "Tautan tidak dapat disalin"
+    "failed": "Tautan tidak dapat disalin",
+    "qr": "Pindai untuk membuka"
+  },
+  "ask": {
+    "button": "Tanya",
+    "shareTitle": "Tanya titik awal {name}",
+    "shareHint": "Dia membuka tautan, menambahkan tempatnya, lalu mengirimnya kembali. Buka jawabannya di perangkat ini dan ia masuk ke pencarianmu.",
+    "shareText": "Kamu berangkat dari mana? Tambahkan tempatmu supaya kita bisa cari tempat bertemu yang adil:",
+    "title": "Kamu berangkat dari mana?",
+    "intro": "Seorang teman sedang mencari tempat bertemu yang adil. Tambahkan titik awal dan cara bepergianmu.",
+    "introFrom": "{names} dan kamu sedang mencari tempat bertemu yang adil. Tambahkan titik awal dan cara bepergianmu.",
+    "privacy": "Tempatmu hanya ada di tautan yang kamu kirim kembali. Tidak disimpan di server mana pun.",
+    "send": "Kirim kembali",
+    "sendTitle": "Kirim jawabanmu",
+    "sendHint": "Kirim tautan ini ke orang yang bertanya.",
+    "skip": "Tampilkan seluruh pencarian",
+    "merged": "Titik awal ditambahkan: {name}",
+    "someone": "seorang teman"
   },
   "recent": {
     "title": "Pencarian terbaru",
@@ -122,11 +267,19 @@
   },
   "map": {
     "label": "Peta",
-    "venuePin": "Hasil {rank}: {name}"
+    "venuePin": "Hasil {rank}: {name}",
+    "drag": "{name}: seret untuk memindahkan",
+    "areas": "Area perjalanan",
+    "zoomIn": "Perbesar",
+    "zoomOut": "Perkecil"
+  },
+  "notFound": {
+    "title": "Tidak ada apa-apa di alamat ini.",
+    "home": "Cari tempat bertemu"
   },
   "footer": {
     "h1": "meetfair: temukan tempat bertemu yang adil",
-    "privacy": "Tanpa akun, tanpa pelacakan: pencarianmu hanya ada di tautan",
+    "privacy": "Tanpa akun, tanpa pelacakan, tanpa basis data: pencarianmu hanya ada di tautannya.",
     "data": "Data",
     "source": "Kode sumber"
   }

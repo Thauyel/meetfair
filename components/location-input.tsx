@@ -1,22 +1,21 @@
 "use client";
 
-import { Loader2, LocateFixed, MapPin, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState } from "react";
-import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { parseLocation } from "@/lib/parse-location";
+import { findLink, parseLocation, placeText } from "@/lib/parse-location";
 import type { Place } from "@/lib/providers/geocoding";
 import type { LatLon } from "@/lib/types";
+import { toast } from "./bits";
+import { Icon } from "./icon";
 
-export async function reverseLabel(point: LatLon, lang: string): Promise<string> {
+export async function reverseLabel(point: LatLon, lang: string, area = false): Promise<string | null> {
   try {
-    const r = await fetch(`/api/reverse?lat=${point.lat}&lon=${point.lon}&lang=${lang}`);
+    const r = await fetch(`/api/reverse?lat=${point.lat}&lon=${point.lon}&lang=${lang}${area ? "&area=1" : ""}`);
     if (r.ok) return ((await r.json()) as Place).label;
   } catch {}
-  return `${point.lat.toFixed(4)}, ${point.lon.toFixed(4)}`;
+  return null;
 }
+export const coordinates = (p: LatLon) => `${p.lat.toFixed(4)}, ${p.lon.toFixed(4)}`;
 
 type Props = {
   label: string;
@@ -24,12 +23,15 @@ type Props = {
   personName: string;
   bias?: LatLon;
   pinActive: boolean;
+  autoFocus?: boolean;
+  /** Text to look up as if it had been typed, e.g. a place shared from a map app. */
+  seed?: string;
   onPick: (label: string, point: LatLon) => void;
   onClear: () => void;
   onPinToggle: () => void;
 };
 
-export function LocationInput({ label, hasPoint, personName, bias, pinActive, onPick, onClear, onPinToggle }: Props) {
+export function LocationInput({ label, hasPoint, personName, bias, pinActive, autoFocus, seed, onPick, onClear, onPinToggle }: Props) {
   const t = useTranslations("location");
   const lang = useLocale();
   const listId = useId();
@@ -47,50 +49,108 @@ export function LocationInput({ label, hasPoint, personName, bias, pinActive, on
   if (label !== prevLabel) {
     setPrevLabel(label);
     setQuery(label);
+    setHint("");
   }
-  useEffect(() => () => clearTimeout(timer.current), []);
+  useEffect(() => () => {
+    clearTimeout(timer.current);
+    ctl.current?.abort();
+  }, []);
+
+  /** Starts a request that replaces whatever this field was waiting for. */
+  function fresh(): AbortSignal {
+    clearTimeout(timer.current);
+    ctl.current?.abort();
+    ctl.current = new AbortController();
+    return ctl.current.signal;
+  }
 
   async function pickPoint(point: LatLon) {
+    const signal = fresh();
     setOpen(false);
     setBusy(true);
-    const name = await reverseLabel(point, lang);
+    const name = (await reverseLabel(point, lang)) ?? coordinates(point);
     setBusy(false);
-    onPick(name, point);
+    if (!signal.aborted) onPick(name, point);
   }
 
   function choose(p: Place) {
+    fresh();
     setOpen(false);
     setItems([]);
     setQuery(p.label);
     onPick(p.label, p.point);
   }
 
+  async function lookUp(q: string, signal: AbortSignal) {
+    const sp = new URLSearchParams({ q, lang });
+    if (bias) {
+      sp.set("lat", bias.lat.toFixed(1));
+      sp.set("lon", bias.lon.toFixed(1));
+    }
+    setBusy(true);
+    try {
+      const r = await fetch(`/api/geocode?${sp}`, { signal });
+      if (!r.ok) throw new Error(String(r.status));
+      const places = (await r.json()) as Place[];
+      setItems(places);
+      setActive(places.length ? 0 : -1);
+      setOpen(true);
+    } catch {
+      if (signal.aborted) return;
+      setItems([]);
+      setOpen(false);
+      setHint(t("searchFailed"));
+    }
+    if (!signal.aborted) setBusy(false);
+  }
+
+  /** Short links (maps.app.goo.gl) only say where they point when followed; the server does that. */
+  async function follow(link: string, signal: AbortSignal) {
+    setBusy(true);
+    try {
+      const r = await fetch(`/api/expand?url=${encodeURIComponent(link)}`, { signal });
+      const found = r.ok ? ((await r.json()) as { point?: LatLon; query?: string }) : {};
+      if (signal.aborted) return;
+      if (found.point) return void pickPoint(found.point);
+      if (found.query) {
+        setQuery(found.query);
+        return void lookUp(found.query, signal);
+      }
+    } catch {
+      if (signal.aborted) return;
+    }
+    setBusy(false);
+    setHint(t("linkUnreadable"));
+  }
+
   function onChange(value: string) {
     setQuery(value);
     setHint("");
-    clearTimeout(timer.current);
-    ctl.current?.abort();
-    const coords = parseLocation(value);
-    if (coords) return void pickPoint(coords);
-    if (/^https?:\/\//i.test(value.trim())) return setHint(t("linkUnreadable"));
-    if (value.trim().length < 2) return setItems([]);
-    timer.current = setTimeout(async () => {
-      const c = new AbortController();
-      ctl.current = c;
-      const sp = new URLSearchParams({ q: value.trim(), lang });
-      if (bias) {
-        sp.set("lat", String(bias.lat));
-        sp.set("lon", String(bias.lon));
-      }
-      try {
-        const r = await fetch(`/api/geocode?${sp}`, { signal: c.signal });
-        const places = r.ok ? ((await r.json()) as Place[]) : [];
-        setItems(places);
-        setActive(places.length ? 0 : -1);
-        setOpen(true);
-      } catch {}
-    }, 250);
+    setBusy(false);
+    const signal = fresh();
+    const text = value.trim();
+    const link = findLink(text);
+    const point = parseLocation(link ?? text);
+    if (point) return void pickPoint(point);
+    if (link) {
+      const named = placeText(link);
+      return void (named ? lookUp(named, signal) : follow(link, signal));
+    }
+    if (text.length < 2) {
+      setItems([]);
+      return setOpen(false);
+    }
+    timer.current = setTimeout(() => void lookUp(text, signal), 250);
   }
+
+  const seeded = useRef(false);
+  useEffect(() => {
+    if (!seed || seeded.current) return;
+    seeded.current = true;
+    onChange(seed);
+    // once, on arrival
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [seed]);
 
   function onKeyDown(e: React.KeyboardEvent) {
     if (!open || items.length === 0) return;
@@ -103,23 +163,24 @@ export function LocationInput({ label, hasPoint, personName, bias, pinActive, on
   }
 
   function locate() {
-    if (!navigator.geolocation) return void toast.error(t("gpsFailed"));
+    if (!navigator.geolocation) return toast(t("gpsFailed"));
     setBusy(true);
     navigator.geolocation.getCurrentPosition(
       (pos) => void pickPoint({ lat: pos.coords.latitude, lon: pos.coords.longitude }),
       (err) => {
         setBusy(false);
-        toast.error(err.code === err.PERMISSION_DENIED ? t("gpsDenied") : t("gpsFailed"));
+        toast(err.code === err.PERMISSION_DENIED ? t("gpsDenied") : t("gpsFailed"));
       },
-      { enableHighAccuracy: true, timeout: 10_000 },
+      { enableHighAccuracy: true, timeout: 10_000, maximumAge: 60_000 },
     );
   }
 
   return (
-    <div className="relative">
-      <div className="flex gap-1">
-        <div className="relative flex-1">
-          <Input
+    <div>
+      <div className="mf-where">
+        <div className="mf-field">
+          <input
+            className="tb-input"
             role="combobox"
             aria-expanded={open && items.length > 0}
             aria-controls={listId}
@@ -131,75 +192,55 @@ export function LocationInput({ label, hasPoint, personName, bias, pinActive, on
             onChange={(e) => onChange(e.target.value)}
             onKeyDown={onKeyDown}
             onFocus={() => items.length && setOpen(true)}
-            onBlur={() => setTimeout(() => setOpen(false), 150)}
-            className="pe-8"
+            onBlur={() => {
+              setOpen(false);
+              // Text that was never turned into a place would look like a starting point but is none.
+              if (busy || query === label) return;
+              if (hasPoint) setQuery(label);
+              else if (query.trim() && !hint) setHint(t("pickOne"));
+            }}
+            autoFocus={autoFocus}
             autoComplete="off"
             spellCheck={false}
+            enterKeyHint="search"
           />
           {busy ? (
-            <Loader2 className="absolute end-2 top-1/2 size-4 -translate-y-1/2 animate-spin text-muted-foreground" aria-label={t("locating")} />
+            <span className="mf-spin" role="img" aria-label={t("locating")} />
           ) : (
             (query || hasPoint) && (
-              <button
-                type="button"
-                onClick={() => {
-                  setQuery("");
-                  setItems([]);
-                  onClear();
-                }}
-                className="absolute end-1.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-muted-foreground hover:text-foreground"
-                aria-label={t("clear")}
-              >
-                <X className="size-4" />
-              </button>
+              <button type="button" className="mf-clear" aria-label={t("clear")} onClick={() => {
+                fresh();
+                setQuery("");
+                setItems([]);
+                setHint("");
+                onClear();
+              }}>×</button>
             )
           )}
-        </div>
-        <Button type="button" variant="outline" size="icon" onClick={locate} aria-label={t("gps")} title={t("gps")}>
-          <LocateFixed />
-        </Button>
-        <Button
-          type="button"
-          variant={pinActive ? "default" : "outline"}
-          size="icon"
-          onClick={onPinToggle}
-          aria-pressed={pinActive}
-          aria-label={t("pin")}
-          title={t("pin")}
-        >
-          <MapPin />
-        </Button>
-      </div>
-      {hint && <p className="mt-1 text-xs text-destructive">{hint}</p>}
-      {open && (
-        <ul
-          id={listId}
-          role="listbox"
-          className="absolute inset-x-0 top-full z-30 mt-1 max-h-64 overflow-auto rounded-lg border bg-popover p-1 text-sm shadow-lg"
-        >
-          {items.length === 0 ? (
-            <li className="px-2 py-1.5 text-muted-foreground">{t("noResults")}</li>
-          ) : (
-            items.map((p, i) => (
-              <li
-                key={`${p.point.lat},${p.point.lon},${i}`}
-                id={`${listId}-${i}`}
-                role="option"
-                aria-selected={i === active}
-                onMouseDown={(e) => {
-                  e.preventDefault();
-                  choose(p);
-                }}
-                onMouseEnter={() => setActive(i)}
-                className={`cursor-pointer rounded-md px-2 py-1.5 ${i === active ? "bg-accent text-accent-foreground" : ""}`}
-              >
-                <div className="font-medium">{p.label}</div>
-                {p.detail && <div className="text-xs text-muted-foreground">{p.detail}</div>}
-              </li>
-            ))
+          {open && (
+            <ul id={listId} role="listbox" aria-label={t("suggestions")} className="mf-list">
+              {items.length === 0 ? (
+                <li role="option" aria-selected={false} aria-disabled="true">{t("noResults")}</li>
+              ) : (
+                items.map((p, i) => (
+                  <li key={`${p.point.lat},${p.point.lon},${i}`} id={`${listId}-${i}`} role="option" aria-selected={i === active}
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      choose(p);
+                    }}
+                    onMouseEnter={() => setActive(i)}>
+                    <div>{p.label}</div>
+                    {p.detail && <div className="mf-hint">{p.detail}</div>}
+                  </li>
+                ))
+              )}
+            </ul>
           )}
-        </ul>
-      )}
+        </div>
+        <button type="button" className="tb-btn" onClick={locate} aria-label={t("gps")} title={t("gps")}><Icon name="locate" /></button>
+        <button type="button" className="tb-btn" onClick={onPinToggle} aria-pressed={pinActive} aria-label={t("pin")} title={t("pin")}><Icon name="pin" /></button>
+      </div>
+      {hint && <p className="mf-hint tb-bad" role="alert" style={{ marginTop: 5 }}>{hint}</p>}
     </div>
   );
 }
