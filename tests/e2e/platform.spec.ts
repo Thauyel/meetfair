@@ -14,6 +14,13 @@ test("no page is wider than a small phone, in any language", async ({ page }) =>
       await (url.includes("?") ? expect(rows(page).first()).toBeVisible() : expect(page.locator(".mf-go .tb-btn")).toBeVisible());
       const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       expect(wide, url).toBeLessThanOrEqual(0);
+      // With a margin, not by a hair: other machines have other fonts.
+      const last = await page.locator(".mf-head .tb-btn").evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        return { left: r.left, right: r.right };
+      });
+      expect(last.left, `${url} header`).toBeGreaterThanOrEqual(13);
+      expect(last.right, `${url} header`).toBeLessThanOrEqual(347);
     }
   }
 });

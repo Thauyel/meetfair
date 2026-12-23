@@ -28,7 +28,7 @@ export const encodeVotes = (votes: Votes): string =>
   votes.flatMap((v, seat) => (v ? [`${seat}-${v.likes.toString(36)}-${v.at.toString(36)}`] : [])).join(",");
 
 /** `now` bounds the clock: a device that is years ahead must not make its vote unbeatable. */
-export function decodeVotes(text: string, seats: number, options: number, now = Date.now()): Votes {
+export function decodeVotes(text: string, seats: number, options: number, now: number): Votes {
   const votes: Votes = Array.from({ length: seats }, () => null);
   for (const part of text.split(",")) {
     const m = /^(\d)-([0-9a-z]{1,2})-([0-9a-z]{1,8})$/.exec(part);
@@ -62,8 +62,11 @@ export function encodePoll(p: Poll): string {
   return sp.toString();
 }
 
-/** null when the link is damaged. */
-export function decodePoll(search: string | URLSearchParams): Poll | null {
+/**
+ * null when the link is damaged. Counting votes takes a clock, which a page that is prepared ahead of time does not
+ * have: without `now` the poll comes without its votes.
+ */
+export function decodePoll(search: string | URLSearchParams, now?: number): Poll | null {
   const sp = new URLSearchParams(search);
   const id = sp.get("g") ?? "", timeZone = sp.get("z") ?? "", t = sp.get("t") ?? "";
   if (!/^[a-z0-9]{6,12}$/.test(id) || !isValidZone(timeZone) || (t && !isWallClock(t)) || !sp.get("p")) return null;
@@ -84,7 +87,7 @@ export function decodePoll(search: string | URLSearchParams): Poll | null {
     };
   });
   if (people.length < 2 || options.length < MIN_OPTIONS || options.some((o) => !o)) return null;
-  return { id, options: options as Option[], people, at: t ? fromWallClock(t, timeZone) : null, timeZone, votes: decodeVotes(sp.get("b") ?? "", people.length, options.length) };
+  return { id, options: options as Option[], people, at: t ? fromWallClock(t, timeZone) : null, timeZone, votes: decodeVotes(now == null ? "" : (sp.get("b") ?? ""), people.length, options.length, now ?? 0) };
 }
 
 export type Standing = { index: number; voters: number[]; longest: number };

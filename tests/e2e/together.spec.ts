@@ -244,8 +244,9 @@ for (const scheme of ["light", "dark"] as const) {
       await page.goto(url);
       await ready(page);
       const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa", "best-practice"]).analyze();
-      // Where a marker lies under the zoom buttons is geography, not layout.
-      const real = violations.filter((v) => !(v.id === "target-size" && v.nodes.every((n) => /maplibregl|mf-(spot|pin)/.test(n.target.join(" ")))));
+      // Where pins lie, on each other or under the zoom buttons, is geography and not layout (WCAG 2.5.8 exempts maps).
+      const onMap = (html: string) => /maplibregl|mf-(spot|pin)/.test(html);
+      const real = violations.filter((v) => !(v.id === "target-size" && v.nodes.every((n) => onMap(n.html))));
       expect(real.map((v) => `${v.id}: ${v.nodes.map((n) => `${n.target.join(" ")} ${n.any[0]?.message ?? ""}`).join(" | ")}`)).toEqual([]);
     });
   }

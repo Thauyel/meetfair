@@ -1,7 +1,7 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { lazy, Suspense, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { lazy, Suspense, useEffect, useState, useSyncExternalStore } from "react";
 import { loadMe, loadVotes, saveMe, saveVotes } from "@/lib/client";
 import { arrived, isLeaving } from "@/lib/leaving";
 import { encodePlan, planKey } from "@/lib/plan";
@@ -19,9 +19,12 @@ const letter = (i: number) => String.fromCharCode(65 + i);
 
 export function VoteView({ query }: { query: string }) {
   const inBrowser = useSyncExternalStore(never, () => true, () => false);
-  const poll = useMemo(() => decodePoll(query), [query]);
-  if (!poll) return null;
-  return inBrowser ? <Live key={poll.id} poll={poll} /> : <div className="tb-skel" style={{ height: 264 }} />;
+  return inBrowser ? <Opened key={query} query={query} /> : <div className="tb-skel" style={{ height: 264 }} />;
+}
+
+function Opened({ query }: { query: string }) {
+  const [poll] = useState(() => decodePoll(query, Date.now()));
+  return poll && <Live poll={poll} />;
 }
 
 function Live({ poll }: { poll: Poll }) {
@@ -29,8 +32,7 @@ function Live({ poll }: { poll: Poll }) {
   const locale = useLocale();
   const go = useGo();
   const seats = poll.people.length;
-  const seen = (text: string) => decodeVotes(text, seats, poll.options.length);
-  const [votes, setVotes] = useState<Votes>(() => mergeVotes(poll.votes, seen(loadVotes(poll.id))));
+  const [votes, setVotes] = useState<Votes>(() => mergeVotes(poll.votes, decodeVotes(loadVotes(poll.id), seats, poll.options.length, Date.now())));
   const key = `vote:${poll.id}`;
   const [me, setMe] = useState<number | null>(() => loadMe(key));
   const [sharing, setSharing] = useState(false);
@@ -58,7 +60,7 @@ function Live({ poll }: { poll: Poll }) {
   // A friend's link opened in another tab brings its votes here too.
   useEffect(() => {
     const onStorage = (e: StorageEvent) => {
-      if (e.key === "meetfair:polls") setVotes((v) => mergeVotes(v, decodeVotes(loadVotes(poll.id), poll.people.length, poll.options.length)));
+      if (e.key === "meetfair:polls") setVotes((v) => mergeVotes(v, decodeVotes(loadVotes(poll.id), poll.people.length, poll.options.length, Date.now())));
     };
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);

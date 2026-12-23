@@ -68,6 +68,8 @@ html:has(.mf-app) { scroll-padding-bottom: 80px; }
 .mf-head .tb-head-meta { flex-wrap: nowrap; gap: 6px; min-width: 0; }
 .mf-head .tb-select { font-size: var(--fs-xs); min-height: max(24px, calc(var(--tap) - 6px)); padding-block: 2px; width: 128px; min-width: 0; flex: 0 1 auto; }
 .mf-crumb-home { white-space: nowrap; }
+/* the narrowest phones: room for the longest language, whatever font stands in for the pixels */
+@media (max-width: 400px) { .mf-head { gap: 8px; } .mf-head .tb-crumb { gap: 5px; font-size: var(--fs); } .mf-head .tb-select { width: 104px; } }
 .mf-main { flex: 1; display: flex; flex-direction: column; }
 .mf-map { position: sticky; top: 0; z-index: 5; height: 34svh; border-bottom: 1px solid var(--line-2); background: var(--bg-2); transition: height .25s var(--ease); }
 .mf-map.pinning { height: 62svh; }

@@ -88,6 +88,7 @@ Set `CHROMIUM_PATH` to use an installed Chromium for the end-to-end tests.
 
 The project deploys to Vercel as is: every push to `main` deploys production through the Git integration.
 
+- Functions run in Frankfurt (`vercel.json`), next to the routing, transit and venue services, which are all in Europe. That matters more for the search time than the distance to the user.
 - Vercel Firewall rate-limits `/api/search` to 10 requests per minute per IP. The Hobby plan allows only one such rule; the other routes are CDN-cached and have a best-effort limit per server instance (`lib/limit.ts`).
 - Before promoting the app widely, tell the Transitous team about it (Matrix channel), as their API policy asks.
 

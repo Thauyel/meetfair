@@ -16,7 +16,8 @@ describe("poll links", () => {
   it("round-trip, with and without a time and votes", () => {
     const full = poll([{ likes: 5, at: T }, null, { likes: 0, at: T - 5 }]);
     // Votes are only believed up to a day ahead of the clock, so compare with votes of the past.
-    expect(decodePoll(encodePoll(full))).toEqual(full);
+    expect(decodePoll(encodePoll(full), NOW)).toEqual(full);
+    expect(decodePoll(encodePoll(full))?.votes).toEqual([null, null, null]); // no clock, no votes
     expect(decodePoll(encodePoll({ ...poll(), at: null }))).toEqual({ ...poll(), at: null });
   });
 

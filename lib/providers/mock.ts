@@ -13,7 +13,8 @@ const KINDS: Record<string, string>[] = [
   { amenity: "bar", outdoor_seating: "yes" },
   { leisure: "park", dog: "leashed" },
 ];
-const HOURS = ["Mo-Su 08:00-23:00", "Mo-Su 00:00-24:00", "Mo-Su 10:00-12:00", ""];
+/** Open, open, closed, unknown, at any time of day: tests must not depend on when they run. */
+const HOURS = ["Mo-Su 00:00-24:00", "24/7", "off", ""];
 
 /** Two lines crossing at the origin, a stop every 3 minutes. */
 const mockStops = (origin: LatLon): TransitStop[] =>
