@@ -205,6 +205,8 @@ export async function transitousPlan(from: LatLon, to: LatLon, arriveBy: string)
 }
 
 const overpassSchema = z.object({
+  /** Overpass reports running out of time or memory here, with HTTP 200 and whatever it had found so far. */
+  remark: z.string().optional(),
   elements: z.array(
     z.object({
       type: z.string(),
@@ -227,6 +229,7 @@ async function overpassVenues(q: VenueQuery, seconds: number): Promise<OverpassE
       timeoutMs: seconds * 1000,
       signal,
     });
+    if (d.remark && /error/i.test(d.remark)) throw new ProviderError("overpass", d.remark);
     return d.elements;
   };
   return hedge(OVERPASS.map(ask), OVERPASS_HEDGE_MS);

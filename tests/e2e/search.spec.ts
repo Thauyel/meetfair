@@ -112,6 +112,31 @@ test("a personal limit reaches the server", async ({ page }) => {
   expect(request.postData()).not.toMatch(/Ayşe|Taksim|Ferry/);
 });
 
+test("a pin opens its row where it can be seen, not behind the map", async ({ page }) => {
+  await page.goto(SEARCH);
+  await expect(rows(page).first()).toBeVisible();
+  await rows(page).last().scrollIntoViewIfNeeded();
+  await page.locator(".mf-spot").first().evaluate((el: HTMLElement) => el.click());
+  await expect(placeButton(page)).toHaveAttribute("aria-expanded", "true");
+  await expect.poll(async () => {
+    const row = await rows(page).first().boundingBox(), map = await page.locator(".mf-map").boundingBox();
+    if (!row || !map) return false;
+    const beside = row.x + row.width <= map.x;
+    return beside || row.y >= map.y + map.height - 1;
+  }).toBe(true);
+});
+
+test("recent searches keep a time that is still ahead, and drop one that has passed", async ({ page }) => {
+  const p = "p=41.03690%2C28.98500%2Cwalk%2CHome%7C41.05690%2C29.01500%2Ccar%2COffice&c=cafe";
+  await page.addInitScript((q) => localStorage.setItem("meetfair:recent", JSON.stringify([{ query: `${q}&t=2031-05-05T19:00`, at: 1 }, { query: `${q}&t=2020-05-05T19:00`, at: 0 }])), p);
+  for (const [nth, when] of [[0, "2031-05-05T19:00"], [1, ""]] as const) {
+    await page.goto("/en");
+    const [request] = await Promise.all([page.waitForRequest("**/api/search"), page.getByRole("button", { name: /Home · Office/ }).nth(nth).click()]);
+    expect(request.postDataJSON().when).toBe(when);
+    await expect(rows(page).first()).toBeVisible();
+  }
+});
+
 test("Pick for us settles on one place", async ({ page }) => {
   await page.goto(SEARCH);
   await page.getByRole("button", { name: "Pick for us" }).click();

@@ -12,7 +12,7 @@ import {
 } from "./engine/candidates";
 import { areaBbox, type Bbox } from "./engine/grid";
 import { rankVenues, scoreTimes } from "./engine/rank";
-import { openInfo } from "./engine/score";
+import { openInfo, type OpenInfo } from "./engine/score";
 import { transitSeconds } from "./engine/transit";
 import { BUDGETS_MIN, estimatedArea, fairCentre, findFairZone, intersectAll, transitArea, type TransitStop } from "./engine/zones";
 import { centroid, estimateSeconds } from "./geo";
@@ -130,9 +130,13 @@ export async function* runSearch(req: SearchRequest, providers: Providers, opts:
   let venues: Venue[] = [];
   let limited = false;
   let budgetMin: number = MAX_BUDGET;
+  // Judge opening hours at the time people get there, not when they leave.
+  const arrivalWithin = (minutes: number) => (planned ? req.when : shiftWallClock(toWallClock(now, timeZone), minutes));
+  let info = new Map<string, OpenInfo>();
   for (const [k, step] of steps.entries()) {
     if (signal?.aborted) return;
-    const enough = () => venues.length >= MIN_VENUES || Date.now() - started > softLimitMs;
+    // Places that will be closed are no choice, so they do not count.
+    const enough = () => venues.filter((v) => info.get(v.id)?.open !== "closed").length >= MIN_VENUES || Date.now() - started > softLimitMs;
     if (k > 0 && enough()) break;
     const zone = step.zone();
     if (!zone) continue;
@@ -152,6 +156,7 @@ export async function* runSearch(req: SearchRequest, providers: Providers, opts:
         limited = res.limited;
         venues = venuesInZone(parseOverpass(res.elements), zone);
         budgetMin = step.budgetMin;
+        info = new Map(venues.map((v) => [v.id, openInfo(v, arrivalWithin(budgetMin))]));
       };
       // The best part of the zone first; all of it if that is not enough.
       const core = bestBoxes(zone, (points) => approximateTimes(points, people, areasByBudget, stops));
@@ -165,9 +170,6 @@ export async function* runSearch(req: SearchRequest, providers: Providers, opts:
     }
   }
 
-  // Judge opening hours at the time people get there, not when they leave.
-  const arrival = planned ? req.when : shiftWallClock(toWallClock(now, timeZone), Math.min(budgetMin, MAX_BUDGET));
-  const info = new Map(venues.map((v) => [v.id, openInfo(v, arrival)]));
   const allowed = req.filters.includes("open") ? venues.filter((v) => info.get(v.id)?.open !== "closed") : venues;
   const result = (scored: ScoredVenue[]): SearchEvent => ({
     type: "result", venues: rankVenues(scored, "fair"), limited, timeZone, at: at.toISOString(), planned,

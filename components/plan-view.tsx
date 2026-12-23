@@ -7,7 +7,7 @@ import { copyText, loadMapApp, loadMe, saveMapApp, saveMe, type MapApp } from "@
 import { googleCalendarLink, toIcs } from "@/lib/ics";
 import { navigation } from "@/lib/leaving";
 import { decodePlan, encodePlan, leavesAt, MAX_NOTE, type Plan } from "@/lib/plan";
-import { encodeState, hideExact } from "@/lib/share-state";
+import { calledName, encodeState, hideExact } from "@/lib/share-state";
 import { formatDay, formatTime, toWallClock } from "@/lib/time";
 import { formatMinutes } from "@/lib/ui";
 import { Section, toast } from "./bits";
@@ -53,7 +53,7 @@ function Live({ plan }: { plan: Plan }) {
   const askRoutes = !over && plan.at.getTime() - now < 30 * 24 * HOUR;
   const routes = useRoutes(plan, askRoutes ? plan.people : null, plan.at);
   const trips = plan.people.map((p, i): Trip => ({
-    index: i, name: p.name || t("people.person", { n: i + 1 }), mode: p.mode, from: p.point, seconds: p.seconds, estimated: p.estimated,
+    index: i, name: calledName(p) || t("people.person", { n: i + 1 }), mode: p.mode, from: p.point, seconds: p.seconds, estimated: p.estimated,
     route: routes[i], loading: askRoutes && routes[i] === undefined,
   }));
   const mine = me != null ? trips[me] : undefined;

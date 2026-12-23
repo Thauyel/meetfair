@@ -6,6 +6,7 @@ import { ImageResponse } from "next/og";
 import { routing } from "@/i18n/routing";
 import { allow, clientKey, tooMany } from "@/lib/limit";
 import { decodePlan, leavesAt } from "@/lib/plan";
+import { calledName } from "@/lib/share-state";
 import { formatDay, formatTime } from "@/lib/time";
 import { PERSON_COLORS } from "@/lib/ui";
 
@@ -42,7 +43,7 @@ export async function GET(request: Request) {
             const lit = Math.max(1, Math.round((p.seconds / longest) * CELLS));
             return (
               <div key={i} style={{ display: "flex", alignItems: "center", height: rowHeight, fontSize: rowHeight > 40 ? 27.5 : 22 }}>
-                <span style={{ width: 268, overflow: "hidden", whiteSpace: "nowrap" }}>{(p.name || t("person", { n: i + 1 })).slice(0, 15)}</span>
+                <span style={{ width: 268, overflow: "hidden", whiteSpace: "nowrap" }}>{(calledName(p) || t("person", { n: i + 1 })).slice(0, 15)}</span>
                 <span style={{ width: 176, whiteSpace: "nowrap" }}>{formatTime(leavesAt(plan.at, p.seconds), locale, plan.timeZone)}</span>
                 <div style={{ display: "flex", flex: 1, justifyContent: "flex-end" }}>
                   {Array.from({ length: CELLS }, (_, k) => (

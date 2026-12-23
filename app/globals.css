@@ -55,6 +55,8 @@
 .tb-input::placeholder { color: var(--fg-3); opacity: 1; font-size: var(--fs-sm); }
 .tb-btn[aria-pressed="true"]:hover { color: var(--on-accent); background: var(--accent-2); }
 html:has(.mf-app) { scroll-padding-bottom: 80px; }
+/* the map stays on top of the list on phones: what is scrolled to must end up below it */
+@media (max-width: 959px) { html:has(.mf-map) { scroll-padding-top: calc(34svh + 8px); } html:has(.mf-planmap) { scroll-padding-top: 0; } }
 .mf-sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .mf-skip { position: fixed; inset-inline-start: 8px; top: -60px; z-index: 1001; background: var(--fg); color: var(--bg) !important; padding: 6px 12px; }
 .mf-skip:focus { top: 8px; }
@@ -250,5 +252,11 @@ html:has(.mf-app) { scroll-padding-bottom: 80px; }
 @media print {
   .mf-noprint, .mf-toasts { display: none !important; }
   .mf-app { height: auto; }
-  .tb { background: #fff; color: #000; }
+  /* paper is light, whatever theme the screen has */
+  :root:root, :root:root[data-theme] {
+    color-scheme: light;
+    --bg: #fff; --bg-1: #fff; --bg-2: #eee; --bg-3: #ddd; --field: #fff; --line: #d2d2d2; --line-2: #b8b8b8; --line-3: #858585;
+    --fg: #141414; --fg-2: #333; --fg-3: #63634f; --accent: #9a4a00; --hl: #bccabb; --on-hl: #222; --title-bg: #eee; --title-fg: #141414;
+  }
+  .mf-meter, .mf-meter > i, .mf-num { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }

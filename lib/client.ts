@@ -1,5 +1,5 @@
 // Browser-only helpers.
-import { decodePeople, decodeState, encodePeople, encodeState, isReady, type AppState, type PersonDraft } from "./share-state";
+import { decodePeople, decodeState, encodePeople, encodeState, isReady, sameName, type AppState, type PersonDraft } from "./share-state";
 import { MAX_PEOPLE, type LatLon, type SearchEvent } from "./types";
 
 /** Calls onEvent for each NDJSON line of a streamed response. */
@@ -62,7 +62,6 @@ function storeFriends(list: PersonDraft[]): PersonDraft[] {
   save("friends", next.length ? next.map((p) => encodePeople([p])) : null);
   return next;
 }
-const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 export const saveFriend = (p: PersonDraft) => storeFriends([p, ...loadFriends().filter((f) => !sameName(f.name, p.name))]);
 export const removeFriend = (name: string) => storeFriends(loadFriends().filter((f) => !sameName(f.name, name)));
 

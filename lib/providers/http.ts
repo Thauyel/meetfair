@@ -40,10 +40,11 @@ type Options = {
 const RETRY_STATUS = new Set([429, 502, 503]);
 
 export async function fetchJson<S extends z.ZodType>(url: string, schema: S, o: Options): Promise<z.infer<S>> {
-  const timeout = AbortSignal.timeout(o.timeoutMs ?? 12_000);
-  const signal = o.signal ? AbortSignal.any([timeout, o.signal]) : timeout;
   for (let attempt = 0; ; attempt++) {
     await waitTurn(o.provider, o.gapMs);
+    // From here, not from before the queue: waiting for a turn says nothing about how healthy the provider is.
+    const timeout = AbortSignal.timeout(o.timeoutMs ?? 12_000);
+    const signal = o.signal ? AbortSignal.any([timeout, o.signal]) : timeout;
     let res: Response;
     try {
       res = await fetch(url, {

@@ -3,7 +3,7 @@ import { directionLinks } from "./directions";
 import { googleCalendarLink, toIcs } from "./ics";
 import { findLink, parseLocation, placeText } from "./parse-location";
 import { decodePlan, encodePlan, leavesAt, type Plan } from "./plan";
-import { decodeRole, decodeState, DEFAULT_STATE, emptyPerson, encodeState, hideExact, isReady, mergeReply, type AppState, type PersonDraft } from "./share-state";
+import { calledName, decodeRole, decodeState, DEFAULT_STATE, emptyPerson, encodeState, hideExact, isReady, mergeReply, type AppState, type PersonDraft } from "./share-state";
 import { MAX_PEOPLE } from "./types";
 import { addressOf, factsOf, osmLink, phoneOf, safeUrl } from "./venue";
 
@@ -106,6 +106,17 @@ describe("asking a friend", () => {
     expect(merged.people.map((p) => [p.name, p.label])).toEqual([["Me", ""], ["Ada", "Mill"], ["Bob", "Port"]]);
   });
 
+  it("takes the same answer twice, or a corrected one, as one person", () => {
+    const mine = base([person({ name: "Me", point: at }), person({ name: "Ada" }), person({})]);
+    const first = base([mine.people[0], person({ name: "Ada", label: "Mill", point: at }), person({})]);
+    const later = base([mine.people[0], person({ name: "Ada", label: "Port", point: { lat: 41.1, lon: 29 } }), person({})]);
+    const merged = [first, first, later].reduce((m, r) => mergeReply(m, r, 1), mine);
+    expect(merged.people.map((p) => p.label)).toEqual(["", "Port", ""]);
+    // Without a name, the same place is the same answer.
+    const nameless = base([person({ point: at }), person({ point: { lat: 41.2, lon: 29 } })]);
+    expect(mergeReply(mergeReply(base([person({ point: at }), person({})]), nameless, 1), nameless, 1).people).toHaveLength(2);
+  });
+
   it("never overwrites somebody who is already placed", () => {
     const mine = base([person({ name: "Me", point: at }), person({ name: "Cem", label: "Hill", point: at })]);
     const merged = mergeReply(mine, base([person({}), person({ name: "Ada", label: "Mill", point: at })]), 1);
@@ -124,6 +135,12 @@ describe("plan", () => {
   };
   it("round-trips through the link", () => {
     expect(decodePlan(encodePlan(plan))).toEqual(plan);
+  });
+  it("keeps an address out of the name, so hiding it really hides it", () => {
+    const home = person({ label: "Hauptstraße 12, Berlin", point: { lat: 52.5123, lon: 13.4 } });
+    expect(calledName(home)).toBe("Hauptstraße 12");
+    const link = encodePlan({ ...plan, people: plan.people.map((p) => ({ ...p, ...hideExact(home) })) });
+    expect(decodeURIComponent(link)).not.toMatch(/Haupt|52\.5123/);
   });
   it("rejects damaged links instead of showing half a plan", () => {
     for (const [k, v] of [["v", "x"], ["v", "99,1"], ["t", "soon"], ["z", "Mars/Base"], ["d", "22"], ["p", ""]]) {

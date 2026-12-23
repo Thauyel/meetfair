@@ -115,6 +115,20 @@ describe("runSearch", () => {
     if (firstClosed >= 0) expect(all.slice(firstClosed).every((v) => v.open === "closed")).toBe(true);
   });
 
+  it("looks further when what it found will be closed", async () => {
+    let asked = 0;
+    const closedFirst: Providers = {
+      ...mockProviders,
+      venues: async (q) => {
+        const all = await mockProviders.venues(q);
+        return asked++ ? all : { ...all, elements: all.elements.map((e) => ({ ...e, tags: { ...e.tags, opening_hours: "Mo-Su 08:00-09:00" } })) };
+      },
+    };
+    const r = result(await collect(req({ when: "2026-10-19T19:00", filters: ["open"] }), closedFirst));
+    expect(asked).toBeGreaterThan(1);
+    expect(r.venues.length).toBeGreaterThan(0);
+  });
+
   it("reads a planned time in the meeting place's zone, and asks for the timetable before it", async () => {
     let asked = "";
     const spy: Providers = { ...mockProviders, transitStops: async (o, t, m) => ((asked = t), mockProviders.transitStops(o, t, m)) };

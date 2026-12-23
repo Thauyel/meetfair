@@ -1,9 +1,10 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { allow } from "../limit";
 import { decodeLine, encodeLine } from "../polyline";
 import { expandLink, isShortLink } from "./expand";
-import { hedge } from "./http";
-import { withoutTown } from "./routing";
+import { fetchJson, hedge } from "./http";
+import { fetchVenues, withoutTown } from "./routing";
+import { z } from "zod";
 
 const later = <T,>(ms: number, v: T) => () => new Promise<T>((r) => setTimeout(() => r(v), ms));
 const fails = async () => { throw new Error("down"); };
@@ -23,6 +24,32 @@ describe("hedge", () => {
     expect(await hedge([fails, later(1, "b")], 5000)).toBe("b");
     expect(Date.now() - t).toBeLessThan(1000);
     await expect(hedge([fails, fails], 5)).rejects.toThrow("down");
+  });
+});
+
+describe("providers", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("waiting for a turn does not use up the time to answer", async () => {
+    vi.stubGlobal("fetch", vi.fn(async (_: string, init: RequestInit) => {
+      await new Promise((r) => setTimeout(r, 20));
+      init.signal?.throwIfAborted();
+      return Response.json(1);
+    }));
+    const ask = () => fetchJson("https://x.test", z.number(), { provider: "queue-test", gapMs: 60, timeoutMs: 100 });
+    // The fourth starts after 180 ms, longer than its own time limit.
+    expect(await Promise.all([ask(), ask(), ask(), ask()])).toEqual([1, 1, 1, 1]);
+  });
+
+  it("an Overpass that ran out of time is not an empty city", async () => {
+    vi.stubGlobal("fetch", vi.fn(async (url: string) =>
+      Response.json(url.includes("photon")
+        ? { features: [{ geometry: { coordinates: [29, 41] }, properties: { osm_type: "N", osm_id: 1, osm_key: "amenity", osm_value: "cafe", name: "A" } }] }
+        : { elements: [], remark: 'runtime error: Query timed out in "query" at line 1 after 3 seconds.' }),
+    ));
+    const found = await fetchVenues({ boxes: [[28.9, 40.9, 29.1, 41.1]], categories: ["cafe"], text: "", filters: [] });
+    expect(found.limited).toBe(true);
+    expect(found.elements).toHaveLength(1);
   });
 });
 

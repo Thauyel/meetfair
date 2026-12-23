@@ -10,11 +10,11 @@ import { rankVenues } from "@/lib/engine/rank";
 import { navigation } from "@/lib/leaving";
 import { encodePlan } from "@/lib/plan";
 import {
-  decodeRole, decodeState, emptyPerson, encodeState, hideExact, isReady, mergeReply, type AppState, type LinkRole, type PersonDraft,
+  calledName, decodeRole, decodeState, emptyPerson, encodeState, hideExact, isReady, mergeReply, type AppState, type LinkRole, type PersonDraft,
 } from "@/lib/share-state";
-import { arrivalTime } from "@/lib/time";
+import { arrivalTime, localNow } from "@/lib/time";
 import { MAX_PEOPLE, type LatLon, type ScoredVenue } from "@/lib/types";
-import { RESULTS_SHOWN, shortLabel, venueName } from "@/lib/ui";
+import { RESULTS_SHOWN, venueName } from "@/lib/ui";
 import { addressOf } from "@/lib/venue";
 import { AskPanel } from "./ask-panel";
 import { toast } from "./bits";
@@ -48,7 +48,8 @@ function start(): Start {
       state = mergeReply(mine, state, role.reply);
     } else state = mine;
   }
-  const asked = !mine && role.ask != null && !!state.people[role.ask] && !state.people[role.ask].point;
+  // Also once the seat is filled: phones reload a tab after a visit to the chat app, and the answer still has to be sent.
+  const asked = !mine && role.ask != null && !!state.people[role.ask];
   const sp = new URLSearchParams(search);
   // Shared from another app (see share_target in the manifest).
   const seed = sp.has("p") ? "" : [sp.get("url"), sp.get("text"), sp.get("title")].filter(Boolean).join(" ").slice(0, 300);
@@ -77,7 +78,7 @@ export default function MeetApp({ intro, footer }: { intro: React.ReactNode; foo
   const { view, zone, searched, run, cancel, kept } = useSearch(begin.state);
   const panelRef = useRef<HTMLDivElement>(null);
 
-  const nameOf = useCallback((p: PersonDraft, i: number) => p.name.trim() || shortLabel(p.label) || t("people.person", { n: i + 1 }), [t]);
+  const nameOf = useCallback((p: PersonDraft, i: number) => calledName(p) || t("people.person", { n: i + 1 }), [t]);
   const asking = panel === "ask" && begin.role.ask != null ? begin.role.ask : null;
 
   /** This page's address for a given state. */
@@ -196,7 +197,8 @@ export default function MeetApp({ intro, footer }: { intro: React.ReactNode; foo
 
   function restore(r: Recent) {
     // A meeting time in the past is not what anyone wants to search for again.
-    const s = { ...decodeState(r.query), time: "" };
+    const old = decodeState(r.query);
+    const s = old.time && old.time < localNow() ? { ...old, time: "" } : old;
     setState(s);
     setIds(s.people.map(newId));
     startSearch(s);
@@ -253,7 +255,7 @@ export default function MeetApp({ intro, footer }: { intro: React.ReactNode; foo
       at: when,
       timeZone: result.timeZone,
       note: "",
-      people: searched.people.map((p, i) => ({ ...p, name: nameOf(p, i), seconds: tripSeconds(trips[i], when), estimated: trips[i].estimated && !trips[i].route })),
+      people: searched.people.map((p, i) => ({ ...p, seconds: tripSeconds(trips[i], when), estimated: trips[i].estimated && !trips[i].route })),
     });
     router.push(`/plan?${query}`);
   }

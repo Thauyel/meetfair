@@ -144,3 +144,12 @@ Each step ends with lint, types, unit tests and end-to-end tests green, and its 
 - A v1 link still opens and searches.
 - Zero known vulnerabilities, zero axe violations, zero third-party scripts.
 - Every string in 12 languages.
+
+## 7. What the reviews changed
+
+| Round | How | Found and fixed |
+|---|---|---|
+| Screens | Every view in light, dark, phone and Arabic | Shared links loaded the wrong part of the map first; Turkish header wider than a phone; unreadable © in the pixel font; plan map below the footer |
+| Real data | Berlin, Istanbul, Milan, Milan–Turin | The best places could be cut off by Overpass's result limit (A8); waiting time shown as travel time; a too generous "very fair" |
+| Tests | 45 browser tests on desktop and phone, axe on every main screen | Map worker missing offline; French and Indonesian wider than 360 px; a pending address update could cancel a language switch; the app's own route limit was too tight for eight people |
+| Code | Two passes over the whole change | Addresses could leak through names in "hidden" plans; Overpass timeouts cached as empty areas; queueing counted as a slow provider; closed places counted as enough; answers opened twice added a person twice; a reload lost a friend's answer; full storage looked like being offline |

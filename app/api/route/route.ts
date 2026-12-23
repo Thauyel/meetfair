@@ -21,7 +21,8 @@ export async function GET(request: Request) {
   if (!parsed.success) return Response.json({ error: "bad_request" }, { status: 400 });
   const { from, to, mode, at } = parsed.data;
   if (haversine(from, to) > MAX_SPREAD_KM * 1000) return Response.json({ error: "too_far" }, { status: 422 });
-  if (!allow(clientKey(request, "route"), 60)) return tooMany();
+  // Eight people comparing places ask for eight routes each time, often from one shared address.
+  if (!allow(clientKey(request, "route"), 240)) return tooMany();
   try {
     const route = await getRoute(from, { lat: roundCoord(to.lat * 10) / 10, lon: roundCoord(to.lon * 10) / 10 }, mode, at);
     const keep = mode === "transit" ? 600 : 86_400;

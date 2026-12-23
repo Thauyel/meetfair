@@ -119,6 +119,9 @@ export function decodeState(search: string): AppState {
 /** Everything needed to search: a place for everyone, and something to look for. */
 export const isReady = (s: AppState) => s.people.every((p) => p.point) && (s.categories.length > 0 || !!s.text.trim());
 
+/** What to call somebody: their name, else where they start. "" = neither is known, show "Person 2". */
+export const calledName = (p: Pick<PersonDraft, "name" | "label">): string => p.name.trim() || p.label.split(",")[0].trim();
+
 /** Rounded to about a kilometre and without the address: enough to plan with, not enough to find someone's door. */
 export const hideExact = (p: PersonDraft): PersonDraft => ({
   ...p,
@@ -139,13 +142,19 @@ export function decodeRole(search: string): LinkRole {
   return { ask: seat("ask"), reply: seat("reply"), group: /^[a-z0-9]{6,12}$/.test(sp.get("g") ?? "") ? (sp.get("g") as string) : "" };
 }
 
+export const sameName = (a: string, b: string): boolean => a.trim().toLowerCase() === b.trim().toLowerCase();
+
 /** The remembered search with one friend's answer put into their seat. */
 export function mergeReply(mine: AppState, theirs: AppState, seat: number): AppState {
   const answer = theirs.people[seat];
   if (!answer?.point) return mine;
   const people = [...mine.people];
-  // The seat may be gone or taken by now: use a free one, or add one, and never overwrite somebody.
-  const free = !people[seat]?.point ? seat : people.findIndex((p) => !p.point);
+  // The same answer opened again, or a corrected one, replaces the first instead of adding a second person.
+  const same = (p: PersonDraft | undefined) =>
+    !!p?.point && (p.name && answer.name ? sameName(p.name, answer.name) : p.point.lat === answer.point?.lat && p.point.lon === answer.point?.lon);
+  const again = same(people[seat]) ? seat : people.findIndex(same);
+  // Otherwise the seat may be gone or taken by now: use a free one, or add one, and never overwrite somebody.
+  const free = again >= 0 ? again : !people[seat]?.point ? seat : people.findIndex((p) => !p.point);
   const named = { ...answer, name: answer.name || people[free]?.name || "" };
   if (free >= 0 && free < people.length) people[free] = named;
   else if (people.length < MAX_PEOPLE) people.push(named);

@@ -6,6 +6,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { Link } from "@/i18n/navigation";
 import { decodePlan, leavesAt } from "@/lib/plan";
+import { calledName } from "@/lib/share-state";
 import { formatDay, formatTime } from "@/lib/time";
 
 type Query = { [key: string]: string | string[] | undefined };
@@ -20,7 +21,7 @@ export async function generateMetadata({ params, searchParams }: PageProps<"/[lo
   const robots = { index: false, follow: false };
   if (!plan) return { title: t("title"), robots };
   const title = `${plan.name} · ${formatDay(plan.at, locale, plan.timeZone)} ${formatTime(plan.at, locale, plan.timeZone)}`;
-  const description = plan.people.map((p) => t("leavesAt", { name: p.name, time: formatTime(leavesAt(plan.at, p.seconds), locale, plan.timeZone) })).join(" · ");
+  const description = plan.people.map((p, i) => t("leavesAt", { name: calledName(p) || t("person", { n: i + 1 }), time: formatTime(leavesAt(plan.at, p.seconds), locale, plan.timeZone) })).join(" · ");
   const image = { url: `/api/og?${new URLSearchParams([...query, ["l", locale]])}`, width: 1200, height: 630, alt: title };
   return { title, description, robots, openGraph: { title, description, images: [image], siteName: "meetfair", type: "website", locale }, twitter: { card: "summary_large_image", images: [image] } };
 }

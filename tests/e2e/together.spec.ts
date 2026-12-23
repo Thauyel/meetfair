@@ -50,6 +50,25 @@ test("friends add their own starting points, in any order, without a server", as
   await expect(page.getByRole("button", { name: "Find a fair place" })).toBeEnabled();
 });
 
+test("an answer survives a reload before it is sent", async ({ page }) => {
+  await page.goto("/en?p=41.03%2C28.98%2Ctransit%2CHome%2CAy%C5%9Fe%7C%2C%2Ctransit%2C%2CCan&c=cafe&g=abcd1234&ask=1");
+  await place(page, "Can", "Mill", 2);
+  await expect(page).toHaveURL(/Mill/);
+  await page.reload();
+  await expect(start(page, "Can")).toHaveValue("Mill 2");
+  await expect(page.getByRole("button", { name: "Send it back" })).toBeEnabled();
+});
+
+test("a plan can be shared without anybody's address, named or not", async ({ page }) => {
+  await page.goto("/en?p=41.03690%2C28.98500%2Ccar%2CHauptstra%C3%9Fe%2012%7C41.05690%2C29.01500%2Ccar%2COffice&c=cafe");
+  await placeButton(page).click();
+  await page.getByRole("button", { name: "Make this the plan" }).click();
+  await expect(page.locator(".mf-trips > li").first()).toContainText("Hauptstraße 12");
+  await page.getByRole("button", { name: "Share the plan" }).click();
+  await page.getByRole("checkbox", { name: /Hide exact starting points/ }).check();
+  expect(decodeURIComponent(await copyLink(page))).not.toMatch(/Haupt|Office|41\.0369/);
+});
+
 test("hiding starting points keeps addresses and exact places out of the link", async ({ page }) => {
   await page.goto(SEARCH);
   await expect(rows(page).first()).toBeVisible();

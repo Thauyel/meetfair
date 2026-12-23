@@ -81,6 +81,26 @@ test("the API rejects what it should not touch", async ({ request }) => {
   expect((await request.post("/api/search", { data: { people: [] } })).status()).toBe(400);
 });
 
+test("a plan prints dark on light, whatever the theme", async ({ page }) => {
+  await page.goto(`/en/plan?${new URLSearchParams({ n: "X", c: "cafe", v: "41.04,29", t: "2030-01-05T19:00", z: "Europe/Istanbul", p: "41.03,28.98,car|41.05,29.01,car", d: "22,18" })}`);
+  await expect(page.locator(".mf-trips > li")).toHaveCount(2);
+  await page.evaluate(() => window.tbTheme?.set("dark"));
+  await page.emulateMedia({ media: "print" });
+  await expect(page.locator(".leave b").first()).toHaveCSS("color", "rgb(20, 20, 20)");
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(255, 255, 255)");
+});
+
+test("a full storage does not look like being offline", async ({ page, context }) => {
+  await page.goto("/en");
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent("serviceworker"));
+  await worker.evaluate(() => {
+    Cache.prototype.put = () => Promise.reject(new DOMException("full", "QuotaExceededError"));
+  });
+  await page.reload();
+  await expect(start(page, "Person 1")).toBeVisible();
+});
+
 test("works without a connection once visited", async ({ page, context }) => {
   await page.goto("/en");
   await page.evaluate(() => navigator.serviceWorker.ready);
