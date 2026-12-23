@@ -130,7 +130,7 @@ html:has(.mf-app) { scroll-padding-bottom: 80px; }
 .mf-list li + li { border-top: 1px solid var(--line); }
 .mf-list li[aria-selected="true"] { background: var(--hl); color: var(--on-hl); }
 .mf-list li[aria-selected="true"] .mf-hint { color: var(--on-hl); }
-.mf-how { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.mf-how { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
 .mf-how .tb-btn { padding-inline: 8px; gap: 6px; }
 .mf-how .tb-select { font-size: var(--fs-xs); min-height: max(24px, calc(var(--tap) - 6px)); padding-block: 2px; min-width: 0; flex: 0 1 auto; }
 .mf-icon { width: 15px; height: 15px; flex: none; fill: currentColor; shape-rendering: crispEdges; }

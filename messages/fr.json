@@ -281,8 +281,7 @@
   "footer": {
     "h1": "meetfair : trouvez un lieu équitable pour vous retrouver",
     "privacy": "Pas de compte, pas de pistage, pas de base de données : votre recherche n'existe que dans son lien.",
-    "data": "Données",
-    "source": "Code source"
+    "data": "Données"
   },
   "home": {
     "title": "Retour à la maison",

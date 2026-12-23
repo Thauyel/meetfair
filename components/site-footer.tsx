@@ -1,5 +1,4 @@
 import { getTranslations } from "next-intl/server";
-import { SOURCE_URL } from "@/lib/site";
 
 const SOURCES = [
   ["© OpenStreetMap", "https://www.openstreetmap.org/copyright"],
@@ -18,7 +17,7 @@ export async function SiteFooter() {
       <p>
         {t("data")}: {SOURCES.map(([name, href], i) => <span key={href}>{i > 0 && " · "}<a href={href} target="_blank" rel="noopener noreferrer">{name}</a></span>)}
       </p>
-      <p><a href={SOURCE_URL} target="_blank" rel="noopener noreferrer">{t("source")}</a> · Departure Mono (SIL OFL)</p>
+      <p>Departure Mono (SIL OFL)</p>
     </footer>
   );
 }

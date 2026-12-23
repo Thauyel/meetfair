@@ -1,4 +1,4 @@
-// Refresh the vendored thauyel ui kit (see styles/README.md).
+// Refresh the vendored ui kit (see styles/README.md). theme.js is not included: its comments must stay neutral.
 import { writeFileSync } from "node:fs";
 
 const BASE = "https://thauyel.com/ui/";
@@ -6,7 +6,6 @@ const FILES = {
   "thauyel.css": "styles/thauyel.css",
   "fonts/departure-mono.woff2": "styles/fonts/departure-mono.woff2",
   "fonts/OFL-departure-mono.txt": "styles/fonts/OFL-departure-mono.txt",
-  "theme.js": "public/ui/theme.js",
 };
 for (const [from, to] of Object.entries(FILES)) {
   const res = await fetch(BASE + from);

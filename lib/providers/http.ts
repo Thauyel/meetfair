@@ -1,7 +1,8 @@
 import type { z } from "zod";
+import { SITE_URL } from "../site";
 
-// Public OSM services require an identifying User-Agent with a contact.
-export const USER_AGENT = "meetfair/2.0 (+https://github.com/Thauyel/meetfair)";
+// Public OSM services require a User-Agent that identifies the app. The app, not whoever runs it: the site is anonymous.
+export const USER_AGENT = `meetfair/2.0 (+${SITE_URL})`;
 
 export class ProviderError extends Error {
   constructor(public provider: string, message: string) {

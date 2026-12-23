@@ -20,8 +20,6 @@ export function SiteHeader() {
   return (
     <header className="tb-head mf-head">
       <div className="tb-crumb mf-crumb-home">
-        <a href="https://thauyel.com/list/">thauyel</a>
-        <span className="sep" aria-hidden="true">/</span>
         {/* A full load on purpose: the app keeps its state in the URL, and this starts over. */}
         <a href={`/${locale}`} style={{ color: "var(--fg)" }}><span className="app">meetfair</span></a>
       </div>

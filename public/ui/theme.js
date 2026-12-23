@@ -1,8 +1,5 @@
-/* thauyel.com theme switch (optional). Load it in <head> WITHOUT defer so the page paints in the right theme:
- *   <script src="/ui/theme.js?v=2"></script>
- * Any element with data-tb-theme becomes a toggle: auto (follow the device) -> light -> dark -> auto.
- * The choice is kept in localStorage (key "tb-theme") for every thauyel.com app. Without this script the
- * kit simply follows the device. */
+/* Theme switch. Loaded in <head> without defer, so the page paints in the right theme.
+ * auto (follow the device) -> light -> dark; the choice is kept in localStorage under "tb-theme". */
 (function () {
   var KEY = "tb-theme", ORDER = ["auto", "light", "dark"], root = document.documentElement;
   var mem = null;   // fallback when storage is blocked (sandboxed pages)

@@ -72,6 +72,27 @@ test("nothing is requested from third parties except map tiles", async ({ page, 
   expect(csp).toContain("frame-ancestors 'none'");
 });
 
+test("the site is anonymous: nothing it serves names or links to its author", async ({ page, request, baseURL }) => {
+  const author = /thauyel|atacan/i;
+  const plan = new URLSearchParams({ n: "X", c: "cafe", v: "41.04,29", t: "2030-01-05T19:00", z: "Europe/Istanbul", p: "41.03,28.98,car|41.05,29.01,car", d: "22,18" });
+  const served = new Set(["/manifest.webmanifest", "/robots.txt", "/sitemap.xml", "/sw.js", "/offline.html", "/ui/theme.js"]);
+  page.on("response", (r) => void (r.url().startsWith(baseURL as string) && served.add(r.url().slice((baseURL as string).length))));
+  const hosts = new Set<string>();
+  for (const url of ["/en", SEARCH, `/en/plan?${plan}`, "/en/vote", "/de/nichts"]) {
+    await page.goto(url);
+    await expect(page.locator(".mf-foot, .tb-display").first()).toBeVisible();
+    for (const href of await page.locator("a[href^=http]").evaluateAll((els) => els.map((e) => (e as HTMLAnchorElement).hostname))) hosts.add(href);
+  }
+  // Only the data sources that have to be credited, and the map and calendar services people choose themselves.
+  const known = /(^|\.)(openstreetmap\.(org|de)|openfreemap\.org|transitous\.org|komoot\.io|nominatim\.org|google\.com|apple\.com|localhost)$/;
+  expect([...hosts].filter((h) => !known.test(h))).toEqual([]);
+  for (const path of served) {
+    if (/\.(png|woff2)$/.test(path)) continue;
+    const text = await (await request.get(path).catch(() => null))?.text().catch(() => "");
+    expect(author.test(text ?? ""), path).toBe(false);
+  }
+});
+
 test("a place shared from a map app becomes a starting point", async ({ page }) => {
   await page.goto(`/?${new URLSearchParams({ title: "Galata", text: "Galata Tower https://www.google.com/maps/@41.0256,28.9741,17z" })}`);
   await expect(start(page, "Person 1")).toHaveValue("41.026, 28.974");

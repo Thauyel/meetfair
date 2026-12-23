@@ -281,8 +281,7 @@
   "footer": {
     "h1": "meetfair: find a fair place to meet",
     "privacy": "No accounts, no tracking, no database: your search lives only in its link.",
-    "data": "Data",
-    "source": "Source code"
+    "data": "Data"
   },
   "home": {
     "title": "Getting home",

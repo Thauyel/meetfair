@@ -281,8 +281,7 @@
   "footer": {
     "h1": "meetfair: finde einen fairen Treffpunkt",
     "privacy": "Keine Konten, kein Tracking, keine Datenbank: Deine Suche steckt nur in ihrem Link.",
-    "data": "Daten",
-    "source": "Quellcode"
+    "data": "Daten"
   },
   "home": {
     "title": "Heimweg",
